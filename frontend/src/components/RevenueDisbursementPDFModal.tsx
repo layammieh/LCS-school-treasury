@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { X, Plus, Download, Trash2, ChevronDown, ChevronUp, TrendingDown, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import { transactionsApi } from '../lib/api';
+import { transactionsApi, expensesApi } from '../lib/api';
 import RevenueDisbursementPDFTemplate from './RevenueDisbursementPDFTemplate';
 import type { DisbursementRow } from './RevenueDisbursementPDFTemplate';
 
@@ -30,6 +30,8 @@ export default function RevenueDisbursementPDFModal({
   const [months, setMonths] = useState<string[]>([]);
   const [newMonth, setNewMonth] = useState('');
   const [monthlyData, setMonthlyData] = useState<Record<string, number>>({});
+  // Total expenses from the Expenses tab, keyed by month ("YYYY-MM")
+  const [monthlyExpenses, setMonthlyExpenses] = useState<Record<string, number>>({});
   const [fetchingMonths, setFetchingMonths] = useState<Set<string>>(new Set());
 
   // ── Balance Previous Year ─────────────────────────────────────────────────
@@ -72,19 +74,32 @@ export default function RevenueDisbursementPDFModal({
 
     setFetchingMonths(prev => new Set([...prev, ...missing]));
 
+    // Fetch income AND expenses for each missing month in parallel
     Promise.all(
       missing.map(async m => {
         try {
-          const res = await transactionsApi.collectionSummary(undefined, m);
-          return { month: m, value: res.total_collected ?? res.total_canteen ?? 0 };
+          const [incomeRes, expenseRes] = await Promise.all([
+            transactionsApi.collectionSummary(undefined, m),
+            expensesApi.summary({ month: m }),
+          ]);
+          return {
+            month: m,
+            income: incomeRes.total_collected ?? incomeRes.total_canteen ?? 0,
+            expenses: expenseRes.total_expenses ?? 0,
+          };
         } catch {
-          return { month: m, value: 0 };
+          return { month: m, income: 0, expenses: 0 };
         }
       })
     ).then(results => {
       setMonthlyData(prev => {
         const next = { ...prev };
-        results.forEach(({ month, value }) => { next[month] = value; });
+        results.forEach(({ month, income }) => { next[month] = income; });
+        return next;
+      });
+      setMonthlyExpenses(prev => {
+        const next = { ...prev };
+        results.forEach(({ month, expenses }) => { next[month] = expenses; });
         return next;
       });
       setFetchingMonths(prev => {
@@ -95,9 +110,14 @@ export default function RevenueDisbursementPDFModal({
     });
   }, [months]);
 
-  // Clean up monthlyData when a month is removed
+  // Clean up monthlyData + monthlyExpenses when a month is removed
   useEffect(() => {
     setMonthlyData(prev => {
+      const cleaned: Record<string, number> = {};
+      months.forEach(m => { if (m in prev) cleaned[m] = prev[m]; });
+      return cleaned;
+    });
+    setMonthlyExpenses(prev => {
       const cleaned: Record<string, number> = {};
       months.forEach(m => { if (m in prev) cleaned[m] = prev[m]; });
       return cleaned;
@@ -128,6 +148,9 @@ export default function RevenueDisbursementPDFModal({
   const totalDisbursedAll = recipients.reduce((s, r) => s + getTotalDisbursed(r.id), 0);
   const totalRemaining = recipients.reduce((s, r) => s + getRemaining(r.id), 0);
 
+  /** Total expenses fetched from the Expenses tab (all selected months) */
+  const totalExpensesFromAPI = months.reduce((s, m) => s + (monthlyExpenses[m] ?? 0), 0);
+
   // ── Helpers ───────────────────────────────────────────────────────────────
   const addMonth = () => {
     if (newMonth && !months.includes(newMonth)) {
@@ -138,15 +161,43 @@ export default function RevenueDisbursementPDFModal({
 
   const removeMonth = (m: string) => setMonths(months.filter(x => x !== m));
 
-  const addDisbursementRow = () => {
-    if (!newDisbLabel.trim()) return;
+  const addDisbursementRow = (preLabel?: string) => {
+    const label = preLabel ?? newDisbLabel;
+    if (!label.trim()) return;
     const newRow: DisbursementRow = {
       id: Date.now().toString(),
-      label: newDisbLabel.trim(),
+      label: label.trim(),
       amounts: {},
     };
     setDisbursementRows(prev => [...prev, newRow]);
-    setNewDisbLabel('');
+    if (!preLabel) setNewDisbLabel('');
+  };
+
+  /**
+   * Auto-fill: add one row per month using the actual expenses fetched from
+   * the Expenses tab. Distributes the month's total expenses proportionally
+   * across fund columns by their configured percentage.
+   */
+  const autoFillFromExpenses = () => {
+    const totalPct = recipients.reduce((s, r) => s + r.percentage, 0) || 1;
+    const newRows: DisbursementRow[] = months
+      .filter(m => (monthlyExpenses[m] ?? 0) > 0)
+      .map(m => {
+        const monthLabel = new Date(m + '-01T00:00:00')
+          .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+          .toUpperCase();
+        const monthTotal = monthlyExpenses[m] ?? 0;
+        const amounts: Record<string, number> = {};
+        recipients.forEach(r => {
+          amounts[String(r.id)] = parseFloat(((monthTotal * r.percentage) / totalPct).toFixed(2));
+        });
+        return { id: Date.now().toString() + m, label: monthLabel, amounts };
+      });
+    if (newRows.length === 0) {
+      alert('No expense data found for the selected months.');
+      return;
+    }
+    setDisbursementRows(prev => [...prev, ...newRows]);
   };
 
   const removeDisbursementRow = (id: string) =>
@@ -302,23 +353,70 @@ export default function RevenueDisbursementPDFModal({
                 <p className="text-xs text-gray-400 italic">No months added yet.</p>
               ) : (
                 months.map(m => (
-                  <div key={m} className="bg-gray-100 border border-gray-200 rounded-md px-3 py-1.5 flex items-center text-xs font-bold text-gray-700">
-                    {new Date(m + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                    {fetchingMonths.has(m) && (
-                      <span className="ml-2 text-[10px] text-gray-400 animate-pulse">loading…</span>
-                    )}
+                  <div key={m} className="bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 flex flex-col text-xs font-bold text-gray-700">
+                    <div className="flex items-center gap-2">
+                      <span>{new Date(m + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                      {fetchingMonths.has(m) && (
+                        <span className="text-[10px] text-gray-400 animate-pulse">loading…</span>
+                      )}
+                      <button onClick={() => removeMonth(m)} className="ml-auto text-gray-400 hover:text-red-500">
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     {!fetchingMonths.has(m) && m in monthlyData && (
-                      <span className="ml-2 text-[10px] text-emerald-600 font-bold">
-                        ₱{fmt(monthlyData[m])}
-                      </span>
+                      <div className="flex gap-3 mt-1">
+                        <span className="text-[10px] text-emerald-600">Income: ₱{fmt(monthlyData[m])}</span>
+                        <span className="text-[10px] text-red-500">Expenses: ₱{fmt(monthlyExpenses[m] ?? 0)}</span>
+                      </div>
                     )}
-                    <button onClick={() => removeMonth(m)} className="ml-2 text-gray-400 hover:text-red-500">
-                      <X className="h-3.5 w-3.5" />
-                    </button>
                   </div>
                 ))
               )}
             </div>
+
+            {/* Month-by-month summary table */}
+            {months.length > 0 && months.some(m => !fetchingMonths.has(m) && m in monthlyData) && (
+              <div className="overflow-x-auto rounded-xl border border-gray-200 mt-1">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="bg-gray-50 border-b border-gray-200">
+                      <th className="px-4 py-2.5 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Month</th>
+                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Net Income</th>
+                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Expenses (from tab)</th>
+                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {months.map(m => {
+                      const inc = monthlyData[m] ?? 0;
+                      const exp = monthlyExpenses[m] ?? 0;
+                      const bal = inc - exp;
+                      return (
+                        <tr key={m} className="hover:bg-gray-50">
+                          <td className="px-4 py-2.5 font-semibold text-gray-700">
+                            {new Date(m + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-bold text-gray-800">₱{fmt(inc)}</td>
+                          <td className="px-4 py-2.5 text-right font-bold text-red-600">₱{fmt(exp)}</td>
+                          <td className={`px-4 py-2.5 text-right font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                            ₱{fmt(bal)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {/* Totals row */}
+                    <tr className="bg-gray-50 border-t border-gray-200">
+                      <td className="px-4 py-2.5 font-bold text-gray-700 text-[11px]">TOTAL</td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-gray-800">₱{fmt(totalNetIncome)}</td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-red-600">₱{fmt(totalExpensesFromAPI)}</td>
+                      <td className={`px-4 py-2.5 text-right font-extrabold ${totalNetIncome - totalExpensesFromAPI >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                        ₱{fmt(totalNetIncome - totalExpensesFromAPI)}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           {/* ── LIVE BALANCE SUMMARY DASHBOARD ── */}
@@ -333,8 +431,9 @@ export default function RevenueDisbursementPDFModal({
                   </h3>
                   {/* Total summary row */}
                   <div className="flex items-center gap-4 text-[10px] font-bold">
-                    <span className="text-gray-500">Total Income: <span className="text-gray-800">₱{fmt(totalNetIncome)}</span></span>
-                    <span className="text-red-500">Total Expenses: <span>₱{fmt(totalDisbursedAll)}</span></span>
+                    <span className="text-gray-500">Income: <span className="text-gray-800">₱{fmt(totalNetIncome)}</span></span>
+                    <span className="text-orange-500">From Expenses Tab: <span>₱{fmt(totalExpensesFromAPI)}</span></span>
+                    <span className="text-red-500">Entered: <span>₱{fmt(totalDisbursedAll)}</span></span>
                     <span className={totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-600'}>
                       Balance: <span>₱{fmt(totalRemaining)}</span>
                     </span>
@@ -460,12 +559,25 @@ export default function RevenueDisbursementPDFModal({
 
           {/* ── DISBURSEMENT ROWS ── */}
           <section className="space-y-3">
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-              Utilizations / Disbursements
-              <span className="text-gray-400 font-normal normal-case ml-1">(₱ amount per fund column)</span>
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                Utilizations / Disbursements
+                <span className="text-gray-400 font-normal normal-case ml-1">(₱ amount per fund column)</span>
+              </h3>
+              {/* Auto-fill button — only show when we have expense data */}
+              {totalExpensesFromAPI > 0 && (
+                <button
+                  onClick={autoFillFromExpenses}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200 rounded-lg hover:bg-orange-100 transition-colors"
+                  title="Automatically create disbursement rows from actual expenses in the Expenses tab"
+                >
+                  <Plus className="h-3 w-3" />
+                  Auto-fill from Expenses Tab (₱{fmt(totalExpensesFromAPI)})
+                </button>
+              )}
+            </div>
 
-            {/* Add new expense row */}
+            {/* Add new expense row manually */}
             <div className="flex space-x-2">
               <input
                 type="text"
@@ -476,7 +588,7 @@ export default function RevenueDisbursementPDFModal({
                 className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D] placeholder:text-gray-400"
               />
               <button
-                onClick={addDisbursementRow}
+                onClick={() => addDisbursementRow()}
                 disabled={!newDisbLabel.trim()}
                 className="px-4 py-2 bg-[#006B4D] text-white rounded-lg hover:bg-[#00523b] font-semibold text-sm transition-colors flex items-center disabled:opacity-40"
               >
