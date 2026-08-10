@@ -18,6 +18,7 @@ import {
 import { transactionsApi, revenueRecipientsApi } from '../lib/api';
 import type { RevenueRecipient } from '../lib/api';
 import PDFExportModal from '../components/PDFExportModal';
+import RevenueDisbursementPDFModal from '../components/RevenueDisbursementPDFModal';
 import { DeleteModal } from '../components/DeleteModal';
 import { useAuthStore } from '../store/authStore';
 
@@ -48,6 +49,7 @@ export default function Revenue() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [showPDFModal, setShowPDFModal] = useState(false);
+  const [showDisbursementPDFModal, setShowDisbursementPDFModal] = useState(false);
 
   const [filterMonth, setFilterMonth] = useState('');
   const [showMonthPicker, setShowMonthPicker] = useState(false);
@@ -199,13 +201,22 @@ export default function Revenue() {
               <p className="text-xs text-gray-500 mt-1">Configure automated distribution percentages for incoming funds. Ensure all distributions total 100% before saving changes.</p>
             </div>
             {!isViewMode && (
-              <button 
-                onClick={() => setShowPDFModal(true)}
-                className="flex items-center space-x-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Export PDF</span>
-              </button>
+              <div className="flex items-center space-x-2">
+                <button 
+                  onClick={() => setShowPDFModal(true)}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export PDF</span>
+                </button>
+                <button
+                  onClick={() => setShowDisbursementPDFModal(true)}
+                  className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#006B4D] border border-[#006B4D] text-white text-xs font-semibold rounded-lg hover:bg-[#00523b] transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Export Utilization PDF</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -545,6 +556,12 @@ export default function Revenue() {
       <PDFExportModal
         isOpen={showPDFModal}
         onClose={() => setShowPDFModal(false)}
+        recipients={recipients}
+      />
+
+      <RevenueDisbursementPDFModal
+        isOpen={showDisbursementPDFModal}
+        onClose={() => setShowDisbursementPDFModal(false)}
         recipients={recipients}
       />
 
