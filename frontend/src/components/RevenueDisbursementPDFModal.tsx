@@ -34,8 +34,7 @@ export default function RevenueDisbursementPDFModal({
   const [monthlyExpenses, setMonthlyExpenses] = useState<Record<string, number>>({});
   const [fetchingMonths, setFetchingMonths] = useState<Set<string>>(new Set());
 
-  // ── Balance Previous Year ─────────────────────────────────────────────────
-  const [balancePrevYear, setBalancePrevYear] = useState<Record<string, string>>({});
+  // (Balance Previous Year removed — no longer used)
 
   // ── Disbursement rows ─────────────────────────────────────────────────────
   const [disbursementRows, setDisbursementRows] = useState<DisbursementRow[]>([]);
@@ -133,17 +132,13 @@ export default function RevenueDisbursementPDFModal({
     return (totalNetIncome * (r?.percentage ?? 0)) / 100;
   };
 
-  /** Balance previous year for a recipient (as number) */
-  const getPrevBalance = (recipientId: string | number): number =>
-    parseFloat(balancePrevYear[String(recipientId)] || '0') || 0;
-
-  /** Total disbursed per recipient */
+  /** Total expenses entered in disbursement rows for a recipient */
   const getTotalDisbursed = (recipientId: string | number): number =>
     disbursementRows.reduce((s, row) => s + (row.amounts[String(recipientId)] ?? 0), 0);
 
-  /** Remaining balance = prevBalance + allocated − disbursed */
+  /** Remaining = allocated − total disbursed (no prev balance) */
   const getRemaining = (recipientId: string | number): number =>
-    getPrevBalance(recipientId) + getAllocated(recipientId) - getTotalDisbursed(recipientId);
+    getAllocated(recipientId) - getTotalDisbursed(recipientId);
 
   const totalDisbursedAll = recipients.reduce((s, r) => s + getTotalDisbursed(r.id), 0);
   const totalRemaining = recipients.reduce((s, r) => s + getRemaining(r.id), 0);
@@ -213,15 +208,7 @@ export default function RevenueDisbursementPDFModal({
     );
   };
 
-  const updateBalancePrevYear = (recipientId: string, value: string) => {
-    setBalancePrevYear(prev => ({ ...prev, [recipientId]: value }));
-  };
-
-  // balancePrevYear as numbers for the template
-  const balancePrevYearNums: Record<string, number> = {};
-  for (const [k, v] of Object.entries(balancePrevYear)) {
-    balancePrevYearNums[k] = parseFloat(v) || 0;
-  }
+  // balancePrevYear removed — pass empty object to PDF template
 
   // ── PDF generation ────────────────────────────────────────────────────────
   const handleGenerate = async () => {
@@ -382,15 +369,14 @@ export default function RevenueDisbursementPDFModal({
                     <tr className="bg-gray-50 border-b border-gray-200">
                       <th className="px-4 py-2.5 text-left text-[10px] font-bold text-gray-500 uppercase tracking-wider">Month</th>
                       <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Net Income</th>
-                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Expenses (from tab)</th>
-                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Balance</th>
+                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Expenses</th>
+                      <th className="px-4 py-2.5 text-right text-[10px] font-bold text-gray-500 uppercase tracking-wider">Entered</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {months.map(m => {
                       const inc = monthlyData[m] ?? 0;
                       const exp = monthlyExpenses[m] ?? 0;
-                      const bal = inc - exp;
                       return (
                         <tr key={m} className="hover:bg-gray-50">
                           <td className="px-4 py-2.5 font-semibold text-gray-700">
@@ -398,9 +384,7 @@ export default function RevenueDisbursementPDFModal({
                           </td>
                           <td className="px-4 py-2.5 text-right font-bold text-gray-800">₱{fmt(inc)}</td>
                           <td className="px-4 py-2.5 text-right font-bold text-red-600">₱{fmt(exp)}</td>
-                          <td className={`px-4 py-2.5 text-right font-extrabold ${bal >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                            ₱{fmt(bal)}
-                          </td>
+                          <td className="px-4 py-2.5 text-right font-bold text-gray-400">—</td>
                         </tr>
                       );
                     })}
@@ -409,9 +393,7 @@ export default function RevenueDisbursementPDFModal({
                       <td className="px-4 py-2.5 font-bold text-gray-700 text-[11px]">TOTAL</td>
                       <td className="px-4 py-2.5 text-right font-extrabold text-gray-800">₱{fmt(totalNetIncome)}</td>
                       <td className="px-4 py-2.5 text-right font-extrabold text-red-600">₱{fmt(totalExpensesFromAPI)}</td>
-                      <td className={`px-4 py-2.5 text-right font-extrabold ${totalNetIncome - totalExpensesFromAPI >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                        ₱{fmt(totalNetIncome - totalExpensesFromAPI)}
-                      </td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-[#006B4D]">₱{fmt(totalDisbursedAll)}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -424,21 +406,10 @@ export default function RevenueDisbursementPDFModal({
             <>
               <hr className="border-gray-100" />
               <section className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                    <TrendingDown className="h-3.5 w-3.5 text-[#006B4D]" />
-                    Live Fund Balance Tracker
-                  </h3>
-                  {/* Total summary row */}
-                  <div className="flex items-center gap-4 text-[10px] font-bold">
-                    <span className="text-gray-500">Income: <span className="text-gray-800">₱{fmt(totalNetIncome)}</span></span>
-                    <span className="text-orange-500">From Expenses Tab: <span>₱{fmt(totalExpensesFromAPI)}</span></span>
-                    <span className="text-red-500">Entered: <span>₱{fmt(totalDisbursedAll)}</span></span>
-                    <span className={totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                      Balance: <span>₱{fmt(totalRemaining)}</span>
-                    </span>
-                  </div>
-                </div>
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <TrendingDown className="h-3.5 w-3.5 text-[#006B4D]" />
+                  Live Fund Balance Tracker
+                </h3>
 
                 {/* Per-column balance cards */}
                 <div
@@ -447,11 +418,9 @@ export default function RevenueDisbursementPDFModal({
                 >
                   {recipients.map(r => {
                     const allocated = getAllocated(r.id);
-                    const prevBal = getPrevBalance(r.id);
                     const disbursed = getTotalDisbursed(r.id);
                     const remaining = getRemaining(r.id);
-                    const totalAvailable = prevBal + allocated;
-                    const pctUsed = totalAvailable > 0 ? Math.min((disbursed / totalAvailable) * 100, 100) : 0;
+                    const pctUsed = allocated > 0 ? Math.min((disbursed / allocated) * 100, 100) : 0;
                     const isOver = remaining < 0;
                     const isZero = remaining === 0 && disbursed > 0;
 
@@ -479,7 +448,7 @@ export default function RevenueDisbursementPDFModal({
                           ) : null}
                         </div>
 
-                        {/* Progress bar */}
+                        {/* Progress bar: filled = disbursed / allocated */}
                         <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
@@ -489,20 +458,14 @@ export default function RevenueDisbursementPDFModal({
                           />
                         </div>
 
-                        {/* Numbers */}
+                        {/* Numbers: Allocated − Entered = Remaining */}
                         <div className="space-y-1">
                           <div className="flex justify-between text-[9px]">
                             <span className="text-gray-500">Allocated</span>
                             <span className="font-bold text-gray-700">₱{fmt(allocated)}</span>
                           </div>
-                          {prevBal !== 0 && (
-                            <div className="flex justify-between text-[9px]">
-                              <span className="text-gray-500">+ Prev. Balance</span>
-                              <span className="font-bold text-blue-600">₱{fmt(prevBal)}</span>
-                            </div>
-                          )}
                           <div className="flex justify-between text-[9px]">
-                            <span className="text-gray-500">− Total Expenses</span>
+                            <span className="text-gray-500">− Entered Expenses</span>
                             <span className="font-bold text-red-500">₱{fmt(disbursed)}</span>
                           </div>
                           <div className={`flex justify-between text-[10px] pt-1 border-t ${isOver ? 'border-red-200' : 'border-gray-200'}`}>
@@ -522,41 +485,6 @@ export default function RevenueDisbursementPDFModal({
 
           <hr className="border-gray-100" />
 
-          {/* ── BALANCE PREVIOUS YEAR ── */}
-          <section className="space-y-3">
-            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-              Balance Previous Year / Month
-              <span className="text-gray-400 font-normal normal-case ml-1">(₱ amount per fund column)</span>
-            </h3>
-            {recipients.length === 0 ? (
-              <p className="text-xs text-gray-400 italic">No fund recipients configured.</p>
-            ) : (
-              <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }}>
-                {recipients.map(r => (
-                  <div key={r.id}>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                      {r.name} ({r.percentage}%)
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-2.5 top-2 text-xs text-gray-400 font-bold">₱</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        placeholder="0.00"
-                        value={balancePrevYear[String(r.id)] ?? ''}
-                        onChange={e => updateBalancePrevYear(String(r.id), e.target.value)}
-                        className="w-full pl-6 pr-3 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <hr className="border-gray-100" />
-
           {/* ── DISBURSEMENT ROWS ── */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
@@ -572,7 +500,7 @@ export default function RevenueDisbursementPDFModal({
                   title="Automatically create disbursement rows from actual expenses in the Expenses tab"
                 >
                   <Plus className="h-3 w-3" />
-                  Auto-fill from Expenses Tab (₱{fmt(totalExpensesFromAPI)})
+                  Auto-fill Expenses (₱{fmt(totalExpensesFromAPI)})
                 </button>
               )}
             </div>
@@ -859,7 +787,7 @@ export default function RevenueDisbursementPDFModal({
             recipients={recipients}
             months={months}
             monthlyData={monthlyData}
-            balancePrevYear={balancePrevYearNums}
+            balancePrevYear={{}}
             disbursementRows={disbursementRows}
             schoolYear={schoolYear}
             asOfLabel={asOfLabel}
