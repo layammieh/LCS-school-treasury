@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { X, Plus, Download, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, Plus, Download, Trash2, ChevronDown, ChevronUp, TrendingDown, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { transactionsApi } from '../lib/api';
@@ -18,6 +18,9 @@ interface RevenueDisbursementPDFModalProps {
   recipients: Recipient[];
 }
 
+const fmt = (n: number) =>
+  n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export default function RevenueDisbursementPDFModal({
   isOpen,
   onClose,
@@ -27,6 +30,7 @@ export default function RevenueDisbursementPDFModal({
   const [months, setMonths] = useState<string[]>([]);
   const [newMonth, setNewMonth] = useState('');
   const [monthlyData, setMonthlyData] = useState<Record<string, number>>({});
+  const [fetchingMonths, setFetchingMonths] = useState<Set<string>>(new Set());
 
   // ── Balance Previous Year ─────────────────────────────────────────────────
   const [balancePrevYear, setBalancePrevYear] = useState<Record<string, string>>({});
@@ -36,11 +40,11 @@ export default function RevenueDisbursementPDFModal({
   const [newDisbLabel, setNewDisbLabel] = useState('');
 
   // ── Signatories ───────────────────────────────────────────────────────────
-  const [certifiedBy, setCertifiedBy] = useState('LORNA D. OGAO - OGAO');
+  const [certifiedBy, setCertifiedBy] = useState('AMELITA C. LAYAM');
   const [certifiedTitle, setCertifiedTitle] = useState('Disbursing Officer/School Treasurer');
-  const [auditedBy, setAuditedBy] = useState('TESSIE B. LUMANTAO');
+  const [auditedBy, setAuditedBy] = useState('LUCILDA GAPE');
   const [auditedTitle, setAuditedTitle] = useState('School Audit Committee');
-  const [approvedBy, setApprovedBy] = useState('DANTE GI SISTO');
+  const [approvedBy, setApprovedBy] = useState('DANTE G. SISTO');
   const [approvedTitle, setApprovedTitle] = useState('School Principal II');
 
   // ── Document settings ─────────────────────────────────────────────────────
@@ -57,6 +61,72 @@ export default function RevenueDisbursementPDFModal({
   const [showSignatories, setShowSignatories] = useState(false);
 
   const pdfRef = useRef<HTMLDivElement>(null);
+
+  // ── Auto-fetch income whenever months list changes ─────────────────────────
+  useEffect(() => {
+    if (months.length === 0) return;
+
+    // Only fetch months we don't have data for yet
+    const missing = months.filter(m => !(m in monthlyData));
+    if (missing.length === 0) return;
+
+    setFetchingMonths(prev => new Set([...prev, ...missing]));
+
+    Promise.all(
+      missing.map(async m => {
+        try {
+          const res = await transactionsApi.collectionSummary(undefined, m);
+          return { month: m, value: res.total_collected ?? res.total_canteen ?? 0 };
+        } catch {
+          return { month: m, value: 0 };
+        }
+      })
+    ).then(results => {
+      setMonthlyData(prev => {
+        const next = { ...prev };
+        results.forEach(({ month, value }) => { next[month] = value; });
+        return next;
+      });
+      setFetchingMonths(prev => {
+        const next = new Set(prev);
+        missing.forEach(m => next.delete(m));
+        return next;
+      });
+    });
+  }, [months]);
+
+  // Clean up monthlyData when a month is removed
+  useEffect(() => {
+    setMonthlyData(prev => {
+      const cleaned: Record<string, number> = {};
+      months.forEach(m => { if (m in prev) cleaned[m] = prev[m]; });
+      return cleaned;
+    });
+  }, [months]);
+
+  // ── Derived totals ────────────────────────────────────────────────────────
+  const totalNetIncome = months.reduce((s, m) => s + (monthlyData[m] ?? 0), 0);
+
+  /** Allocated amount per recipient from total net income */
+  const getAllocated = (recipientId: string | number): number => {
+    const r = recipients.find(r => String(r.id) === String(recipientId));
+    return (totalNetIncome * (r?.percentage ?? 0)) / 100;
+  };
+
+  /** Balance previous year for a recipient (as number) */
+  const getPrevBalance = (recipientId: string | number): number =>
+    parseFloat(balancePrevYear[String(recipientId)] || '0') || 0;
+
+  /** Total disbursed per recipient */
+  const getTotalDisbursed = (recipientId: string | number): number =>
+    disbursementRows.reduce((s, row) => s + (row.amounts[String(recipientId)] ?? 0), 0);
+
+  /** Remaining balance = prevBalance + allocated − disbursed */
+  const getRemaining = (recipientId: string | number): number =>
+    getPrevBalance(recipientId) + getAllocated(recipientId) - getTotalDisbursed(recipientId);
+
+  const totalDisbursedAll = recipients.reduce((s, r) => s + getTotalDisbursed(r.id), 0);
+  const totalRemaining = recipients.reduce((s, r) => s + getRemaining(r.id), 0);
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   const addMonth = () => {
@@ -96,7 +166,7 @@ export default function RevenueDisbursementPDFModal({
     setBalancePrevYear(prev => ({ ...prev, [recipientId]: value }));
   };
 
-  // Convert balancePrevYear string inputs → numbers for the template
+  // balancePrevYear as numbers for the template
   const balancePrevYearNums: Record<string, number> = {};
   for (const [k, v] of Object.entries(balancePrevYear)) {
     balancePrevYearNums[k] = parseFloat(v) || 0;
@@ -110,7 +180,7 @@ export default function RevenueDisbursementPDFModal({
     }
     setIsGenerating(true);
     try {
-      // 1. Fetch monthly income data
+      // Re-fetch to ensure fresh data at generation time
       const data: Record<string, number> = {};
       for (const m of months) {
         const res = await transactionsApi.collectionSummary(undefined, m);
@@ -118,7 +188,6 @@ export default function RevenueDisbursementPDFModal({
       }
       setMonthlyData(data);
 
-      // 2. Wait for React to render hidden template
       setTimeout(async () => {
         try {
           if (!pdfRef.current) throw new Error('Print template ref not found');
@@ -137,9 +206,8 @@ export default function RevenueDisbursementPDFModal({
             },
           });
 
-          if (canvas.width === 0 || canvas.height === 0) {
+          if (canvas.width === 0 || canvas.height === 0)
             throw new Error('Canvas is empty — the template could not be rendered.');
-          }
 
           const imgData = canvas.toDataURL('image/jpeg', 0.95);
           const pdf = new jsPDF('p', 'mm', 'a4');
@@ -188,6 +256,8 @@ export default function RevenueDisbursementPDFModal({
 
   if (!isOpen) return null;
 
+  const gridCols = Math.min(recipients.length, 3);
+
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl flex flex-col max-h-[92vh]">
@@ -197,7 +267,7 @@ export default function RevenueDisbursementPDFModal({
           <div>
             <h2 className="text-lg font-bold text-gray-900">Export Utilization PDF</h2>
             <p className="text-xs text-gray-500 mt-1">
-              Generate a Statement of Receipts and Utilizations/Disbursements of Net Income.
+              Statement of Receipts and Utilizations/Disbursements of Net Income from Canteen
             </p>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
@@ -216,11 +286,13 @@ export default function RevenueDisbursementPDFModal({
                 type="month"
                 value={newMonth}
                 onChange={e => setNewMonth(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && addMonth()}
                 className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]"
               />
               <button
                 onClick={addMonth}
-                className="px-4 py-2 bg-[#006B4D] text-white rounded-lg hover:bg-[#00523b] font-semibold text-sm transition-colors flex items-center"
+                disabled={!newMonth}
+                className="px-4 py-2 bg-[#006B4D] text-white rounded-lg hover:bg-[#00523b] font-semibold text-sm transition-colors flex items-center disabled:opacity-40"
               >
                 <Plus className="h-4 w-4 mr-1" /> Add
               </button>
@@ -232,6 +304,14 @@ export default function RevenueDisbursementPDFModal({
                 months.map(m => (
                   <div key={m} className="bg-gray-100 border border-gray-200 rounded-md px-3 py-1.5 flex items-center text-xs font-bold text-gray-700">
                     {new Date(m + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    {fetchingMonths.has(m) && (
+                      <span className="ml-2 text-[10px] text-gray-400 animate-pulse">loading…</span>
+                    )}
+                    {!fetchingMonths.has(m) && m in monthlyData && (
+                      <span className="ml-2 text-[10px] text-emerald-600 font-bold">
+                        ₱{fmt(monthlyData[m])}
+                      </span>
+                    )}
                     <button onClick={() => removeMonth(m)} className="ml-2 text-gray-400 hover:text-red-500">
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -241,18 +321,118 @@ export default function RevenueDisbursementPDFModal({
             </div>
           </section>
 
+          {/* ── LIVE BALANCE SUMMARY DASHBOARD ── */}
+          {months.length > 0 && recipients.length > 0 && (
+            <>
+              <hr className="border-gray-100" />
+              <section className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <TrendingDown className="h-3.5 w-3.5 text-[#006B4D]" />
+                    Live Fund Balance Tracker
+                  </h3>
+                  {/* Total summary row */}
+                  <div className="flex items-center gap-4 text-[10px] font-bold">
+                    <span className="text-gray-500">Total Income: <span className="text-gray-800">₱{fmt(totalNetIncome)}</span></span>
+                    <span className="text-red-500">Total Expenses: <span>₱{fmt(totalDisbursedAll)}</span></span>
+                    <span className={totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                      Balance: <span>₱{fmt(totalRemaining)}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Per-column balance cards */}
+                <div
+                  className="grid gap-3"
+                  style={{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }}
+                >
+                  {recipients.map(r => {
+                    const allocated = getAllocated(r.id);
+                    const prevBal = getPrevBalance(r.id);
+                    const disbursed = getTotalDisbursed(r.id);
+                    const remaining = getRemaining(r.id);
+                    const totalAvailable = prevBal + allocated;
+                    const pctUsed = totalAvailable > 0 ? Math.min((disbursed / totalAvailable) * 100, 100) : 0;
+                    const isOver = remaining < 0;
+                    const isZero = remaining === 0 && disbursed > 0;
+
+                    return (
+                      <div
+                        key={r.id}
+                        className={`rounded-xl border p-3 space-y-2 transition-all ${
+                          isOver
+                            ? 'border-red-300 bg-red-50'
+                            : isZero
+                            ? 'border-emerald-300 bg-emerald-50'
+                            : 'border-gray-200 bg-gray-50/60'
+                        }`}
+                      >
+                        {/* Header */}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">{r.name}</p>
+                            <p className="text-[10px] font-bold text-gray-600">{r.percentage}%</p>
+                          </div>
+                          {isOver ? (
+                            <AlertCircle className="h-4 w-4 text-red-500 shrink-0" />
+                          ) : isZero ? (
+                            <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                          ) : null}
+                        </div>
+
+                        {/* Progress bar */}
+                        <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              isOver ? 'bg-red-500' : pctUsed > 80 ? 'bg-amber-400' : 'bg-[#006B4D]'
+                            }`}
+                            style={{ width: `${pctUsed}%` }}
+                          />
+                        </div>
+
+                        {/* Numbers */}
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[9px]">
+                            <span className="text-gray-500">Allocated</span>
+                            <span className="font-bold text-gray-700">₱{fmt(allocated)}</span>
+                          </div>
+                          {prevBal !== 0 && (
+                            <div className="flex justify-between text-[9px]">
+                              <span className="text-gray-500">+ Prev. Balance</span>
+                              <span className="font-bold text-blue-600">₱{fmt(prevBal)}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between text-[9px]">
+                            <span className="text-gray-500">− Total Expenses</span>
+                            <span className="font-bold text-red-500">₱{fmt(disbursed)}</span>
+                          </div>
+                          <div className={`flex justify-between text-[10px] pt-1 border-t ${isOver ? 'border-red-200' : 'border-gray-200'}`}>
+                            <span className="font-bold text-gray-600">Remaining</span>
+                            <span className={`font-extrabold ${isOver ? 'text-red-600' : isZero ? 'text-emerald-600' : 'text-gray-900'}`}>
+                              ₱{fmt(remaining)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
+
           <hr className="border-gray-100" />
 
           {/* ── BALANCE PREVIOUS YEAR ── */}
           <section className="space-y-3">
             <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
               Balance Previous Year / Month
-              <span className="text-gray-400 font-normal normal-case ml-1">(enter ₱ amount per fund column)</span>
+              <span className="text-gray-400 font-normal normal-case ml-1">(₱ amount per fund column)</span>
             </h3>
             {recipients.length === 0 ? (
               <p className="text-xs text-gray-400 italic">No fund recipients configured.</p>
             ) : (
-              <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${Math.min(recipients.length, 3)}, 1fr)` }}>
+              <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }}>
                 {recipients.map(r => (
                   <div key={r.id}>
                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
@@ -282,10 +462,10 @@ export default function RevenueDisbursementPDFModal({
           <section className="space-y-3">
             <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
               Utilizations / Disbursements
-              <span className="text-gray-400 font-normal normal-case ml-1">(enter ₱ amount per fund column)</span>
+              <span className="text-gray-400 font-normal normal-case ml-1">(₱ amount per fund column)</span>
             </h3>
 
-            {/* Add new row */}
+            {/* Add new expense row */}
             <div className="flex space-x-2">
               <input
                 type="text"
@@ -304,60 +484,117 @@ export default function RevenueDisbursementPDFModal({
               </button>
             </div>
 
-            {/* Expense rows */}
             {disbursementRows.length === 0 ? (
               <p className="text-xs text-gray-400 italic">No expenses added yet. Click "Add Expense" to begin.</p>
             ) : (
               <div className="space-y-4">
-                {disbursementRows.map(row => (
-                  <div key={row.id} className="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50/50">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-bold text-gray-800">{row.label}</span>
-                      <button
-                        onClick={() => removeDisbursementRow(row.id)}
-                        className="text-gray-400 hover:text-red-500 transition-colors"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <div
-                      className="grid gap-3"
-                      style={{ gridTemplateColumns: `repeat(${Math.min(recipients.length, 3)}, 1fr)` }}
-                    >
-                      {recipients.map(r => (
-                        <div key={r.id}>
-                          <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">
-                            {r.name} ({r.percentage}%)
-                          </label>
-                          <div className="relative">
-                            <span className="absolute left-2.5 top-2 text-xs text-gray-400 font-bold">₱</span>
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              placeholder="0.00"
-                              value={row.amounts[String(r.id)] ?? ''}
-                              onChange={e =>
-                                updateDisbursementAmount(row.id, String(r.id), e.target.value)
-                              }
-                              className="w-full pl-6 pr-3 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]"
-                            />
-                          </div>
+                {disbursementRows.map((row, rowIdx) => {
+                  const rowTotal = recipients.reduce((s, r) => s + (row.amounts[String(r.id)] ?? 0), 0);
+                  return (
+                    <div key={row.id} className="border border-gray-200 rounded-xl bg-white shadow-sm overflow-hidden">
+                      {/* Row header */}
+                      <div className="flex justify-between items-center px-4 py-2.5 bg-gray-50 border-b border-gray-100">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold text-gray-400 bg-gray-200 rounded-full w-5 h-5 flex items-center justify-center">
+                            {rowIdx + 1}
+                          </span>
+                          <span className="text-xs font-bold text-gray-800 uppercase">{row.label}</span>
                         </div>
-                      ))}
-                    </div>
+                        <div className="flex items-center gap-3">
+                          <span className="text-[10px] font-bold text-gray-500">
+                            Row Total: <span className="text-gray-800">₱{fmt(rowTotal)}</span>
+                          </span>
+                          <button
+                            onClick={() => removeDisbursementRow(row.id)}
+                            className="text-gray-400 hover:text-red-500 transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
 
-                    {/* Row total preview */}
-                    <div className="flex justify-end">
-                      <span className="text-[10px] text-gray-500 font-semibold">
-                        Row Total: ₱
-                        {recipients
-                          .reduce((s, r) => s + (row.amounts[String(r.id)] ?? 0), 0)
-                          .toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                      </span>
+                      {/* Per-column amount inputs */}
+                      <div
+                        className="p-4 grid gap-3"
+                        style={{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }}
+                      >
+                        {recipients.map(r => {
+                          const colRemaining = getRemaining(r.id);
+                          const thisAmount = row.amounts[String(r.id)] ?? 0;
+                          const isOver = colRemaining < 0;
+
+                          return (
+                            <div key={r.id}>
+                              <div className="flex justify-between items-center mb-1">
+                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider">
+                                  {r.name} ({r.percentage}%)
+                                </label>
+                                {/* Mini remaining badge */}
+                                {months.length > 0 && (
+                                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                                    isOver
+                                      ? 'bg-red-100 text-red-600'
+                                      : colRemaining === 0 && getTotalDisbursed(r.id) > 0
+                                      ? 'bg-emerald-100 text-emerald-600'
+                                      : 'bg-gray-100 text-gray-500'
+                                  }`}>
+                                    ₱{fmt(colRemaining)} left
+                                  </span>
+                                )}
+                              </div>
+                              <div className="relative">
+                                <span className="absolute left-2.5 top-2 text-xs text-gray-400 font-bold">₱</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  placeholder="0.00"
+                                  value={thisAmount === 0 ? '' : thisAmount}
+                                  onChange={e =>
+                                    updateDisbursementAmount(row.id, String(r.id), e.target.value)
+                                  }
+                                  className={`w-full pl-6 pr-3 py-1.5 border rounded-lg text-xs text-gray-800 focus:outline-none focus:ring-1 ${
+                                    isOver
+                                      ? 'border-red-300 focus:ring-red-400 bg-red-50'
+                                      : 'border-gray-200 focus:ring-[#006B4D]'
+                                  }`}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
+                  );
+                })}
+
+                {/* ── Total Expenses Summary Bar ── */}
+                <div className="bg-gray-900 rounded-xl p-4">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">Total Expenses Summary</p>
+                  <div
+                    className="grid gap-3"
+                    style={{ gridTemplateColumns: `repeat(${gridCols}, 1fr)` }}
+                  >
+                    {recipients.map(r => {
+                      const disbursed = getTotalDisbursed(r.id);
+                      const remaining = getRemaining(r.id);
+                      const isOver = remaining < 0;
+                      return (
+                        <div key={r.id} className="space-y-1">
+                          <p className="text-[9px] font-bold text-gray-400 uppercase">{r.name}</p>
+                          <p className="text-sm font-extrabold text-white">₱{fmt(disbursed)}</p>
+                          <p className={`text-[9px] font-bold ${isOver ? 'text-red-400' : 'text-emerald-400'}`}>
+                            {isOver ? '▲ Over by' : '▼ Remaining'}: ₱{fmt(Math.abs(remaining))}
+                          </p>
+                        </div>
+                      );
+                    })}
                   </div>
-                ))}
+                  <div className="mt-3 pt-3 border-t border-gray-700 flex justify-between items-center">
+                    <span className="text-[10px] font-bold text-gray-400 uppercase">Grand Total Expenses</span>
+                    <span className="text-base font-extrabold text-white">₱{fmt(totalDisbursedAll)}</span>
+                  </div>
+                </div>
               </div>
             )}
           </section>
@@ -450,27 +687,45 @@ export default function RevenueDisbursementPDFModal({
         </div>
 
         {/* ── Modal Footer ── */}
-        <div className="p-6 border-t border-gray-100 flex justify-end space-x-3 shrink-0 bg-gray-50 rounded-b-2xl">
-          <button
-            onClick={onClose}
-            className="px-5 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-white transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleGenerate}
-            disabled={isGenerating || months.length === 0}
-            className="px-5 py-2.5 bg-[#006B4D] hover:bg-[#00523b] text-white font-semibold rounded-lg transition-colors flex items-center disabled:opacity-50"
-          >
-            {isGenerating ? (
-              'Generating PDF…'
-            ) : (
-              <>
-                <Download className="h-4 w-4 mr-2" />
-                Download PDF
-              </>
-            )}
-          </button>
+        <div className="p-6 border-t border-gray-100 flex justify-between items-center shrink-0 bg-gray-50 rounded-b-2xl">
+          {/* Quick totals in footer */}
+          {months.length > 0 && (
+            <div className="flex items-center gap-4 text-xs font-bold">
+              <span className="text-gray-500">
+                Income: <span className="text-gray-800">₱{fmt(totalNetIncome)}</span>
+              </span>
+              <span className="text-red-500">
+                Expenses: <span>₱{fmt(totalDisbursedAll)}</span>
+              </span>
+              <span className={totalRemaining >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                Balance: <span>₱{fmt(totalRemaining)}</span>
+              </span>
+            </div>
+          )}
+          {months.length === 0 && <div />}
+
+          <div className="flex space-x-3">
+            <button
+              onClick={onClose}
+              className="px-5 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-white transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleGenerate}
+              disabled={isGenerating || months.length === 0}
+              className="px-5 py-2.5 bg-[#006B4D] hover:bg-[#00523b] text-white font-semibold rounded-lg transition-colors flex items-center disabled:opacity-50"
+            >
+              {isGenerating ? (
+                'Generating PDF…'
+              ) : (
+                <>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download PDF
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
