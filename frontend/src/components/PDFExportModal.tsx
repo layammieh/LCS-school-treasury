@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
 import { X, Plus, Download } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { loadPdfTools } from '../lib/pdfTools';
 import { transactionsApi } from '../lib/api';
 import PDFTemplate from '../components/PDFTemplate';
 
@@ -78,6 +77,7 @@ export default function PDFExportModal({ isOpen, onClose, recipients }: PDFExpor
 
           // 2. Generate PDF
           // html2canvas captures the element at its natural pixel width (794px = A4 portrait at 96dpi)
+          const { jsPDF, html2canvas } = await loadPdfTools();
           const canvas = await html2canvas(pdfRef.current, {
             scale: 2,
             useCORS: true,

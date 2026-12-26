@@ -23,6 +23,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
   const monthPickerRef = useRef<HTMLDivElement>(null);
 
@@ -38,6 +39,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     setLoading(true);
+    setError('');
     Promise.all([
       dashboardApi.getStats(schoolYear, filterMonth)
     ])
@@ -46,7 +48,7 @@ export default function Dashboard() {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [schoolYear, filterMonth]);
+  }, [schoolYear, filterMonth, retryCount]);
 
   // Build SVG chart path from monthly data
   const buildChartPath = (data: { revenue: number; expenses: number }[], key: 'revenue' | 'expenses') => {
@@ -129,8 +131,15 @@ export default function Dashboard() {
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-3 rounded-lg">
-              Failed to load dashboard: {error}
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-semibold px-4 py-3 rounded-lg flex items-center justify-between gap-3" role="alert">
+              <span>Failed to load dashboard: {error}</span>
+              <button
+                type="button"
+                onClick={() => setRetryCount(count => count + 1)}
+                className="shrink-0 bg-red-700 hover:bg-red-800 text-white px-3 py-1.5 rounded-md cursor-pointer"
+              >
+                Retry
+              </button>
             </div>
           )}
 

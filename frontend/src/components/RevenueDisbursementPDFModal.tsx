@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, Plus, Download, Trash2, ChevronDown, ChevronUp, TrendingDown, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { loadPdfTools } from '../lib/pdfTools';
 import { transactionsApi, expensesApi } from '../lib/api';
 import RevenueDisbursementPDFTemplate from './RevenueDisbursementPDFTemplate';
 import type { DisbursementRow } from './RevenueDisbursementPDFTemplate';
@@ -230,6 +229,7 @@ export default function RevenueDisbursementPDFModal({
         try {
           if (!pdfRef.current) throw new Error('Print template ref not found');
 
+          const { jsPDF, html2canvas } = await loadPdfTools();
           const canvas = await html2canvas(pdfRef.current, {
             scale: 2,
             useCORS: true,
