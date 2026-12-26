@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
+import { StatCard } from '../components/StatCard';
 import { useSchoolYearStore } from '../store/schoolYearStore';
 import {
   Plus, ChevronDown, Calendar, Coins, X,
@@ -29,7 +30,7 @@ function formatCurrency(n: any) {
 function statusBadge(status: string) {
   const map: Record<string, string> = {
     paid: 'bg-green-50 text-green-700',
-    partial: 'bg-gray-150 text-gray-700',
+    partial: 'bg-gray-200 text-gray-700',
     unpaid: 'bg-red-50 text-red-700',
     overdue: 'bg-red-50 text-red-700',
     pending: 'bg-amber-50 text-amber-700',
@@ -691,15 +692,15 @@ export default function Collections() {
       <div className="flex-1 flex flex-col overflow-y-auto max-h-screen">
         <Header />
 
-        <main className="p-6 space-y-6">
+        <main className="p-4 sm:p-6 lg:p-8 space-y-6">
 
           {/* Breadcrumb & Title */}
-          <div className="flex justify-between items-end">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-955 tracking-tight leading-none mt-1">Collections & Ledger</h1>
-              <p className="text-xs text-gray-500 mt-1">Monitor and record real-time fee collections and expenses.</p>
+              <h1 className="text-2xl font-bold text-gray-900 tracking-tight leading-tight mt-1">Collections</h1>
+              <p className="text-sm text-gray-600 mt-1">Income, expenses, cash returns and bank deposits.</p>
             </div>
-            <div className="flex space-x-2.5 items-center">
+            <div className="flex flex-wrap gap-2.5 items-center">
               {/* Export PDF buttons */}
               {!isViewMode && activeTab === 'income' && (
                 <button
@@ -760,31 +761,35 @@ export default function Collections() {
           </div>
 
           {/* Tabs */}
-          <div className="flex border-b border-gray-200 space-x-6">
+          <div className="flex border-b border-gray-200 gap-6 overflow-x-auto" aria-label="Record types">
             <button
               onClick={() => setActiveTab('income')}
-              className={`pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'income' ? 'border-[#006B4D] text-[#006B4D]' : 'border-transparent text-gray-500 hover:text-gray-700'
+              aria-current={activeTab === 'income' ? 'true' : undefined}
+              className={`shrink-0 whitespace-nowrap pt-1 pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'income' ? 'border-[#006B4D] text-[#006B4D]' : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Income
             </button>
             <button
               onClick={() => setActiveTab('expenses')}
-              className={`pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'expenses' ? 'border-red-600 text-red-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+              aria-current={activeTab === 'expenses' ? 'true' : undefined}
+              className={`shrink-0 whitespace-nowrap pt-1 pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'expenses' ? 'border-red-600 text-red-600' : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Expenses
             </button>
             <button
               onClick={() => setActiveTab('cash-return')}
-              className={`pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'cash-return' ? 'border-amber-500 text-amber-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+              aria-current={activeTab === 'cash-return' ? 'true' : undefined}
+              className={`shrink-0 whitespace-nowrap pt-1 pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'cash-return' ? 'border-amber-500 text-amber-600' : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Cash Return
             </button>
             <button
               onClick={() => setActiveTab('cash-on-bank')}
-              className={`pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'cash-on-bank' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+              aria-current={activeTab === 'cash-on-bank' ? 'true' : undefined}
+              className={`shrink-0 whitespace-nowrap pt-1 pb-3 text-sm font-bold tracking-tight transition-colors border-b-2 ${activeTab === 'cash-on-bank' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
             >
               Cash on Bank
@@ -797,45 +802,11 @@ export default function Collections() {
           {activeTab === 'income' && (
             <div className="space-y-5">
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <StatCard label="Total collected, canteen" loading={loading} value={formatCurrency(summary?.total_canteen ?? 0)} dot="bg-primary" />
+                <StatCard label="Outstanding" loading={loading} value={formatCurrency(summary?.outstanding ?? 0)} dot="bg-gray-500" />
 
-                    <span className="text-[9px] font-bold text-[#006B4D] bg-[#4ade80]/15 px-2 py-0.5 rounded-full">CANTEEN</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Total Collected - CANTEEN</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loading ? '...' : formatCurrency(summary?.total_canteen ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-
-                    <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Outstanding</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Outstanding</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loading ? '...' : formatCurrency(summary?.outstanding ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-
-                    <span className="text-[9px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Coconut</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Total collected - COCONUT</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loading ? '...' : formatCurrency(summary?.total_coconut ?? 0)}
-                    </p>
-                  </div>
-                </div>
+                <StatCard label="Total collected, coconut" loading={loading} value={formatCurrency(summary?.total_coconut ?? 0)} dot="bg-orange-600" />
               </div>
 
               {/* Collections table */}
@@ -843,20 +814,20 @@ export default function Collections() {
                 <div className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100/40 rounded-t-xl bg-white">
                   <div className="flex items-center space-x-3">
                     <h3 className="text-sm font-bold text-gray-900">All Collections</h3>
-                    <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
+                    <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
                       {transactions.length} payments
                     </span>
                   </div>
-                  <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+                  <div className="flex items-center flex-wrap gap-2">
                     {/* Search Input */}
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1.5 h-3.5 w-3.5 text-gray-400" />
+                    <div className="relative w-full sm:w-auto">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
                       <input
                         type="text"
                         placeholder="Search name..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#006B4D] w-32 sm:w-48"
+                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#006B4D] w-full sm:w-48"
                       />
                     </div>
                     {/* Status dropdown */}
@@ -865,14 +836,14 @@ export default function Collections() {
                         onClick={() => { setShowStatusMenu(v => !v); setShowDatePicker(false); setShowMonthPicker(false); }}
                         className={`flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${filterStatus !== 'All Statuses'
                           ? 'bg-[#006B4D] text-white border-[#006B4D]'
-                          : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                          : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <span className="capitalize">{filterStatus}</span>
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showStatusMenu && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 py-1.5 w-44">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 py-1.5 sm:w-44">
                           {COLLECTION_STATUSES.map(s => (
                             <button
                               key={s}
@@ -891,7 +862,7 @@ export default function Collections() {
                     <div className="relative" ref={datePickerRef}>
                       <button
                         onClick={() => { setShowDatePicker(v => !v); setShowStatusMenu(false); setShowMonthPicker(false); }}
-                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${filterDate ? 'bg-[#006B4D] text-white border-[#006B4D]' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${filterDate ? 'bg-[#006B4D] text-white border-[#006B4D]' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -902,13 +873,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showDatePicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Date</span>
                             {filterDate && (
                               <button
                                 onClick={() => { setFilterDate(''); setShowDatePicker(false); applyFilters('', filterStatus); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -918,7 +889,7 @@ export default function Collections() {
                             onChange={e => { setFilterDate(e.target.value); setShowDatePicker(false); applyFilters(e.target.value, filterStatus); }}
                             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]"
                           />
-                          <p className="text-[10px] text-gray-400 mt-2 leading-relaxed">
+                          <p className="text-xs text-gray-500 mt-2 leading-relaxed">
                             Filter records by date, or pick a future date to record advance payments.
                           </p>
                         </div>
@@ -929,7 +900,7 @@ export default function Collections() {
                     <div className="relative" ref={monthPickerRef}>
                       <button
                         onClick={() => { setShowMonthPicker(v => !v); setShowStatusMenu(false); setShowDatePicker(false); }}
-                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${filterMonth ? 'bg-[#006B4D] text-white border-[#006B4D]' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${filterMonth ? 'bg-[#006B4D] text-white border-[#006B4D]' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -940,13 +911,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showMonthPicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Month</span>
                             {filterMonth && (
                               <button
                                 onClick={() => { setFilterMonth(''); setShowMonthPicker(false); applyFilters(filterDate, filterStatus, ''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -970,46 +941,46 @@ export default function Collections() {
                 </div>
 
                 <div className="overflow-x-auto w-full">
-                  <div className="min-w-[800px]">
+                  <div className="min-w-[560px] md:min-w-[720px]">
                     {/* Fixed header */}
-                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden">
+                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '30%' }} />
                           <col style={{ width: '20%' }} />
                           <col style={{ width: '20%' }} />
                           <col style={{ width: '15%' }} />
-                          <col style={{ width: '15%' }} />
+                          {!isViewMode && <col style={{ width: '15%' }} />}
                         </colgroup>
                         <thead>
-                          <tr className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          <tr className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                             <th className="pl-8 pr-4 py-3 text-left">Consignee</th>
                             <th className="px-4 py-3 text-right">Amount</th>
                             <th className="px-4 py-3 text-center">Date</th>
                             <th className="px-4 py-3 text-center">Status</th>
-                            <th className="px-4 py-3 text-center">Actions</th>
+                            {!isViewMode && <th className="px-4 py-3 text-center">Actions</th>}
                           </tr>
                         </thead>
                       </table>
                     </div>
 
                     {/* Scrollable body */}
-                    <div className="overflow-y-auto max-h-[400px]">
+                    <div className="overflow-y-auto max-h-[60vh] stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '30%' }} />
                           <col style={{ width: '20%' }} />
                           <col style={{ width: '20%' }} />
                           <col style={{ width: '15%' }} />
-                          <col style={{ width: '15%' }} />
+                          {!isViewMode && <col style={{ width: '15%' }} />}
                         </colgroup>
-                        <tbody className={`divide-y divide-slate-200 text-xs ${loading && transactions.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
+                        <tbody className={`divide-y divide-gray-100 text-sm ${loading && transactions.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
                           {loading && transactions.length === 0 ? (
-                            <tr><td colSpan={6} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-400" /></td></tr>
+                            <tr><td colSpan={6} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-500" /></td></tr>
                           ) : transactions.length === 0 ? (
                             <tr>
                               <td colSpan={6} className="px-4 py-12 text-center h-28">
-                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-400">
+                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-500">
                                   <Coins className="h-7 w-7 opacity-30" />
                                   <p className="text-xs font-semibold">No payments recorded</p>
                                 </div>
@@ -1020,33 +991,33 @@ export default function Collections() {
                               <tr key={txn.id} className="hover:bg-gray-50/50 transition-colors">
                                 <td className="pl-8 pr-4 py-3 w-[30%]">
                                   <div className="flex items-center space-x-2">
-                                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-[#006B4D] flex items-center justify-center font-bold text-[11px] shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-emerald-50 text-[#006B4D] flex items-center justify-center font-bold text-xs shrink-0">
                                       {txn.student_initials || txn.student_name?.slice(0, 2).toUpperCase()}
                                     </div>
                                     <span className="font-bold text-gray-800 truncate">{txn.student_name}</span>
                                   </div>
                                 </td>
-                                <td className="px-4 py-3 w-[20%] text-right font-bold text-gray-800 whitespace-nowrap">{formatCurrency(txn.amount)}</td>
-                                <td className="px-4 py-3 w-[20%] text-center text-gray-500 font-medium text-[11px]">
+                                <td className="px-4 py-3 w-[20%] text-right font-bold text-gray-800 whitespace-nowrap tabular-nums">{formatCurrency(txn.amount)}</td>
+                                <td className="px-4 py-3 w-[20%] text-center text-gray-500 font-medium whitespace-nowrap">
                                   {new Date(txn.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </td>
                                 <td className="px-4 py-3 w-[15%] text-center">
-                                  <span className={`inline-flex px-2 py-0.5 text-[9px] font-extrabold rounded-full uppercase tracking-wide ${statusBadge(txn.status)}`}>
+                                  <span className={`inline-flex px-2 py-0.5 text-xs font-extrabold rounded-full uppercase tracking-wide ${statusBadge(txn.status)}`}>
                                     {txn.status}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 w-[15%] text-center">
-                                  {!isViewMode && (
+                                {!isViewMode && (
+                                  <td className="px-4 py-3 w-[15%] text-center">
                                     <div className="flex items-center justify-center space-x-1">
-                                      <button onClick={() => openEditModal(txn)} title="Edit" className="p-1 rounded-md text-gray-400 hover:text-[#006B4D] hover:bg-[#006B4D]/5 transition-colors">
+                                      <button onClick={() => openEditModal(txn)} title="Edit" className="p-1 rounded-md text-gray-500 hover:text-[#006B4D] hover:bg-[#006B4D]/5 transition-colors">
                                         <Pencil className="h-3.5 w-3.5" />
                                       </button>
-                                      <button onClick={() => openDeleteModal(txn.id, txn.student_name || 'payment', 'income')} title="Delete" className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                      <button onClick={() => openDeleteModal(txn.id, txn.student_name || 'payment', 'income')} title="Delete" className="p-1 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors">
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
-                                  )}
-                                </td>
+                                  </td>
+                                )}
                               </tr>
                             ))
                           )}
@@ -1063,32 +1034,9 @@ export default function Collections() {
           {activeTab === 'expenses' && (
             <div className="space-y-5">
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-
-                    <span className="text-[9px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Canteen</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Total Expenses - CANTEEN</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loadingExpenses ? '...' : formatCurrency(expenseSummary?.total_canteen ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-
-                    <span className="text-[9px] font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Coconut</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Total Expenses - COCONUT</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loadingExpenses ? '...' : formatCurrency(expenseSummary?.total_coconut ?? 0)}
-                    </p>
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <StatCard label="Total expenses, canteen" loading={loadingExpenses} value={formatCurrency(expenseSummary?.total_canteen ?? 0)} dot="bg-primary" />
+                <StatCard label="Total expenses, coconut" loading={loadingExpenses} value={formatCurrency(expenseSummary?.total_coconut ?? 0)} dot="bg-orange-600" />
               </div>
 
               {/* Expenses table */}
@@ -1096,20 +1044,20 @@ export default function Collections() {
                 <div className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100/40 rounded-t-xl bg-white">
                   <div className="flex items-center space-x-3">
                     <h3 className="text-sm font-bold text-gray-900">All Expenses</h3>
-                    <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
+                    <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
                       {expenses.length} expenses
                     </span>
                   </div>
-                  <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+                  <div className="flex items-center flex-wrap gap-2">
                     {/* Search Input */}
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1.5 h-3.5 w-3.5 text-gray-400" />
+                    <div className="relative w-full sm:w-auto">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
                       <input
                         type="text"
                         placeholder="Search expense..."
                         value={expenseSearchQuery}
                         onChange={(e) => setExpenseSearchQuery(e.target.value)}
-                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#006B4D] w-32 sm:w-48"
+                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-[#006B4D] w-full sm:w-48"
                       />
                     </div>
 
@@ -1117,7 +1065,7 @@ export default function Collections() {
                     <div className="relative" ref={expenseDatePickerRef}>
                       <button
                         onClick={() => { setShowExpenseDatePicker(v => !v); setShowExpenseMonthPicker(false); }}
-                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${expenseFilterDate ? 'bg-red-600 text-white border-red-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${expenseFilterDate ? 'bg-red-600 text-white border-red-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -1128,13 +1076,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showExpenseDatePicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Date</span>
                             {expenseFilterDate && (
                               <button
                                 onClick={() => { setExpenseFilterDate(''); setShowExpenseDatePicker(false); applyExpenseFilters(''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -1152,7 +1100,7 @@ export default function Collections() {
                     <div className="relative" ref={expenseMonthPickerRef}>
                       <button
                         onClick={() => { setShowExpenseMonthPicker(v => !v); setShowExpenseDatePicker(false); }}
-                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${expenseFilterMonth ? 'bg-red-600 text-white border-red-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${expenseFilterMonth ? 'bg-red-600 text-white border-red-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -1163,13 +1111,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showExpenseMonthPicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Month</span>
                             {expenseFilterMonth && (
                               <button
                                 onClick={() => { setExpenseFilterMonth(''); setShowExpenseMonthPicker(false); applyExpenseFilters(expenseFilterDate, ''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -1191,9 +1139,9 @@ export default function Collections() {
                 </div>
 
                 <div className="overflow-x-auto w-full">
-                  <div className="min-w-[800px]">
+                  <div className="min-w-[560px] md:min-w-[720px]">
                     {/* Fixed header */}
-                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden">
+                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '20%' }} />
@@ -1202,24 +1150,24 @@ export default function Collections() {
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '10%' }} />
-                          <col style={{ width: '10%' }} />
+                          {!isViewMode && <col style={{ width: '10%' }} />}
                         </colgroup>
                         <thead>
-                          <tr className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          <tr className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                             <th className="pl-8 pr-4 py-3 text-left">Expense Name</th>
                             <th className="px-4 py-3 text-center">Type</th>
                             <th className="px-4 py-3 text-left">Requested By</th>
                             <th className="px-4 py-3 text-left">Reason</th>
                             <th className="px-4 py-3 text-center">Date</th>
                             <th className="px-4 py-3 text-right">Amount</th>
-                            <th className="px-4 py-3 text-center">Actions</th>
+                            {!isViewMode && <th className="px-4 py-3 text-center">Actions</th>}
                           </tr>
                         </thead>
                       </table>
                     </div>
 
                     {/* Scrollable body */}
-                    <div className="overflow-y-auto max-h-[400px]">
+                    <div className="overflow-y-auto max-h-[60vh] stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '20%' }} />
@@ -1228,15 +1176,15 @@ export default function Collections() {
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '10%' }} />
-                          <col style={{ width: '10%' }} />
+                          {!isViewMode && <col style={{ width: '10%' }} />}
                         </colgroup>
-                        <tbody className={`divide-y divide-slate-200 text-xs ${loadingExpenses && expenses.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
+                        <tbody className={`divide-y divide-gray-100 text-sm ${loadingExpenses && expenses.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
                           {loadingExpenses && expenses.length === 0 ? (
-                            <tr><td colSpan={6} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-400" /></td></tr>
+                            <tr><td colSpan={6} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-500" /></td></tr>
                           ) : expenses.length === 0 ? (
                             <tr>
                               <td colSpan={6} className="px-4 py-12 text-center h-28">
-                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-400">
+                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-500">
                                   <CreditCard className="h-7 w-7 opacity-30" />
                                   <p className="text-xs font-semibold">No expenses recorded</p>
                                 </div>
@@ -1263,7 +1211,7 @@ export default function Collections() {
                                   <span className={`font-bold text-gray-800 ${isExpanded ? 'whitespace-normal break-words block' : 'truncate block'}`}>{displayName}</span>
                                 </td>
                                 <td className="px-4 py-3 w-[15%] text-center">
-                                  <span className={`inline-block px-2 py-1 text-[10px] font-bold rounded-full ${expType === 'Canteen' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>
+                                  <span className={`inline-block px-2 py-1 text-xs font-bold rounded-full ${expType === 'Canteen' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'}`}>
                                     {expType}
                                   </span>
                                 </td>
@@ -1273,22 +1221,22 @@ export default function Collections() {
                                 <td className="px-4 py-3 w-[15%]">
                                   <span className={`text-gray-600 ${isExpanded ? 'whitespace-normal break-words block' : 'truncate block'}`} title={exp.reason || ''}>{exp.reason || '-'}</span>
                                 </td>
-                                <td className="px-4 py-3 w-[15%] text-center text-gray-500 font-medium text-[11px]">
+                                <td className="px-4 py-3 w-[15%] text-center text-gray-500 font-medium whitespace-nowrap">
                                   {new Date(exp.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </td>
-                                <td className="px-4 py-3 w-[10%] text-right font-bold text-red-600 whitespace-nowrap">{formatCurrency(exp.amount)}</td>
-                                <td className="px-4 py-3 w-[10%] text-center" onClick={(e) => e.stopPropagation()}>
-                                  {!isViewMode && (
+                                <td className="px-4 py-3 w-[10%] text-right font-bold text-red-600 whitespace-nowrap tabular-nums">{formatCurrency(exp.amount)}</td>
+                                {!isViewMode && (
+                                  <td className="px-4 py-3 w-[10%] text-center" onClick={(e) => e.stopPropagation()}>
                                     <div className="flex items-center justify-center space-x-1">
-                                      <button onClick={() => openEditExpenseModal(exp)} title="Edit" className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                      <button onClick={() => openEditExpenseModal(exp)} title="Edit" className="p-1 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors">
                                         <Pencil className="h-3.5 w-3.5" />
                                       </button>
-                                      <button onClick={() => openDeleteModal(exp.id, exp.name, 'expense')} title="Delete" className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                      <button onClick={() => openDeleteModal(exp.id, exp.name, 'expense')} title="Delete" className="p-1 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors">
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
-                                  )}
-                                </td>
+                                  </td>
+                                )}
                               </tr>
                             )})
                           )}
@@ -1305,30 +1253,9 @@ export default function Collections() {
           {activeTab === 'cash-on-bank' && (
             <div className="space-y-5">
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-                    <span className="text-[9px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Canteen</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Cash on Bank - CANTEEN</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loadingCashOnBank ? '...' : formatCurrency(dashboardStats?.canteen_cash_on_bank || 0)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-                    <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Coconut</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Cash on Bank - COCONUT</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loadingCashOnBank ? '...' : formatCurrency(dashboardStats?.coconut_cash_on_bank || 0)}
-                    </p>
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <StatCard label="Cash on bank, canteen" loading={loadingCashOnBank} value={formatCurrency(dashboardStats?.canteen_cash_on_bank || 0)} dot="bg-primary" />
+                <StatCard label="Cash on bank, coconut" loading={loadingCashOnBank} value={formatCurrency(dashboardStats?.coconut_cash_on_bank || 0)} dot="bg-orange-600" />
               </div>
 
               {/* Table section */}
@@ -1336,14 +1263,14 @@ export default function Collections() {
                 <div className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100/40 rounded-t-xl bg-white">
                   <div className="flex items-center space-x-3">
                     <h3 className="text-sm font-bold text-gray-900">Deposit History</h3>
-                    <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
+                    <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
                       {cashOnBankDeposits.length} entries
                     </span>
                   </div>
-                  <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+                  <div className="flex items-center flex-wrap gap-2">
                     {/* Search Input */}
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1.5 h-3.5 w-3.5 text-gray-400" />
+                    <div className="relative w-full sm:w-auto">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
                       <input
                         type="text"
                         placeholder="Search deposits..."
@@ -1352,7 +1279,7 @@ export default function Collections() {
                           setCashOnBankSearchQuery(e.target.value);
                           loadCashOnBank(cashOnBankFilterDate, cashOnBankFilterMonth, e.target.value);
                         }}
-                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 w-32 sm:w-48"
+                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 w-full sm:w-48"
                       />
                     </div>
 
@@ -1361,7 +1288,7 @@ export default function Collections() {
                       <button
                         onClick={() => { setShowCashOnBankDatePicker(v => !v); setShowCashOnBankMonthPicker(false); }}
                         className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                          cashOnBankFilterDate ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                          cashOnBankFilterDate ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                         }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -1372,13 +1299,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showCashOnBankDatePicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Date</span>
                             {cashOnBankFilterDate && (
                               <button
                                 onClick={() => { setCashOnBankFilterDate(''); setShowCashOnBankDatePicker(false); applyCashOnBankFilters(''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -1397,7 +1324,7 @@ export default function Collections() {
                       <button
                         onClick={() => { setShowCashOnBankMonthPicker(v => !v); setShowCashOnBankDatePicker(false); }}
                         className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                          cashOnBankFilterMonth ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                          cashOnBankFilterMonth ? 'bg-blue-600 text-white border-blue-600' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                         }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -1408,13 +1335,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showCashOnBankMonthPicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Month</span>
                             {cashOnBankFilterMonth && (
                               <button
                                 onClick={() => { setCashOnBankFilterMonth(''); setShowCashOnBankMonthPicker(false); applyCashOnBankFilters(cashOnBankFilterDate, ''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -1436,41 +1363,41 @@ export default function Collections() {
                 </div>
 
                 <div className="overflow-x-auto w-full">
-                  <div className="min-w-[600px]">
-                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden">
+                  <div className="min-w-[420px]">
+                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '30%' }} />
                           <col style={{ width: '25%' }} />
                           <col style={{ width: '25%' }} />
-                          <col style={{ width: '20%' }} />
+                          {!isViewMode && <col style={{ width: '20%' }} />}
                         </colgroup>
                         <thead>
-                          <tr className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          <tr className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                             <th className="pl-8 pr-4 py-3 text-center">Date Deposited</th>
                             <th className="px-4 py-3 text-center">Type</th>
                             <th className="px-4 py-3 text-right">Amount</th>
-                            <th className="px-4 py-3 text-center">Actions</th>
+                            {!isViewMode && <th className="px-4 py-3 text-center">Actions</th>}
                           </tr>
                         </thead>
                       </table>
                     </div>
 
-                    <div className="overflow-y-auto max-h-[400px]">
+                    <div className="overflow-y-auto max-h-[60vh] stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '30%' }} />
                           <col style={{ width: '25%' }} />
                           <col style={{ width: '25%' }} />
-                          <col style={{ width: '20%' }} />
+                          {!isViewMode && <col style={{ width: '20%' }} />}
                         </colgroup>
-                        <tbody className={`divide-y divide-slate-200 text-xs ${loadingCashOnBank && cashOnBankDeposits.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
+                        <tbody className={`divide-y divide-gray-100 text-sm ${loadingCashOnBank && cashOnBankDeposits.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
                           {loadingCashOnBank && cashOnBankDeposits.length === 0 ? (
-                            <tr><td colSpan={4} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-400" /></td></tr>
+                            <tr><td colSpan={4} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-500" /></td></tr>
                           ) : cashOnBankDeposits.length === 0 ? (
                             <tr>
                               <td colSpan={4} className="px-4 py-12 text-center h-28">
-                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-400">
+                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-500">
                                   <Coins className="h-7 w-7 opacity-30" />
                                   <p className="text-xs font-semibold">No bank deposits found</p>
                                 </div>
@@ -1479,27 +1406,27 @@ export default function Collections() {
                           ) : (
                             cashOnBankDeposits.map(dep => (
                               <tr key={dep.id} className="transition-colors hover:bg-blue-50/30">
-                                <td className="px-4 py-3 w-[30%] text-center text-gray-500 font-medium text-[11px]">
+                                <td className="px-4 py-3 w-[30%] text-center text-gray-500 font-medium whitespace-nowrap">
                                   {new Date(dep.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </td>
                                 <td className="px-4 py-3 w-[25%] text-center">
-                                  <span className={`inline-block px-2 py-1 text-[10px] font-bold rounded-full ${dep.type === 'Canteen' ? 'bg-blue-100 text-blue-700' : 'bg-indigo-100 text-indigo-700'}`}>
+                                  <span className={`inline-block px-2 py-1 text-xs font-bold rounded-full ${dep.type === 'Canteen' ? 'bg-blue-100 text-blue-700' : 'bg-indigo-100 text-indigo-700'}`}>
                                     {dep.type}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 w-[25%] text-right font-bold text-blue-600 whitespace-nowrap">{formatCurrency(dep.amount)}</td>
-                                <td className="px-4 py-3 w-[20%] text-center">
-                                  {!isViewMode && (
+                                <td className="px-4 py-3 w-[25%] text-right font-bold text-blue-600 whitespace-nowrap tabular-nums">{formatCurrency(dep.amount)}</td>
+                                {!isViewMode && (
+                                  <td className="px-4 py-3 w-[20%] text-center">
                                     <div className="flex items-center justify-center space-x-1">
-                                      <button onClick={(e) => { e.stopPropagation(); handleEditCashOnBank(dep); }} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors" title="Edit deposit">
+                                      <button onClick={(e) => { e.stopPropagation(); handleEditCashOnBank(dep); }} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors" title="Edit deposit">
                                         <Pencil className="h-3.5 w-3.5" />
                                       </button>
-                                      <button onClick={(e) => { e.stopPropagation(); handleDeleteCashOnBank(dep.id); }} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Delete deposit">
+                                      <button onClick={(e) => { e.stopPropagation(); handleDeleteCashOnBank(dep.id); }} className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Delete deposit">
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
-                                  )}
-                                </td>
+                                  </td>
+                                )}
                               </tr>
                             ))
                           )}
@@ -1516,32 +1443,9 @@ export default function Collections() {
           {activeTab === 'cash-return' && (
             <div className="space-y-5">
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-
-                    <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Canteen</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Total Cash Return - CANTEEN</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loadingCashReturn ? '...' : formatCurrency(dashboardStats?.canteen_cash_return ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between">
-                  <div className="flex justify-between items-start">
-
-                    <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full uppercase tracking-wider">Coconut</span>
-                  </div>
-                  <div className="mt-4">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider">Total Cash Return - COCONUT</span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5">
-                      {loadingCashReturn ? '...' : formatCurrency(dashboardStats?.coconut_cash_return ?? 0)}
-                    </p>
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <StatCard label="Total cash return, canteen" loading={loadingCashReturn} value={formatCurrency(dashboardStats?.canteen_cash_return ?? 0)} dot="bg-primary" />
+                <StatCard label="Total cash return, coconut" loading={loadingCashReturn} value={formatCurrency(dashboardStats?.coconut_cash_return ?? 0)} dot="bg-orange-600" />
               </div>
 
               {/* Cash Return table */}
@@ -1549,20 +1453,20 @@ export default function Collections() {
                 <div className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100/40 rounded-t-xl bg-white">
                   <div className="flex items-center space-x-3">
                     <h3 className="text-sm font-bold text-gray-900">All Cash Returns</h3>
-                    <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
+                    <span className="text-xs font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full hidden sm:inline-block">
                       {cashReturnDeposits.length} entries
                     </span>
                   </div>
-                  <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+                  <div className="flex items-center flex-wrap gap-2">
                     {/* Search Input */}
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1.5 h-3.5 w-3.5 text-gray-400" />
+                    <div className="relative w-full sm:w-auto">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500" />
                       <input
                         type="text"
                         placeholder="Search returns..."
                         value={cashReturnSearchQuery}
                         onChange={(e) => setCashReturnSearchQuery(e.target.value)}
-                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 w-32 sm:w-48"
+                        className="pl-8 pr-3 py-1.5 bg-white border border-slate-200/60 text-xs text-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500 w-full sm:w-48"
                       />
                     </div>
 
@@ -1570,7 +1474,7 @@ export default function Collections() {
                     <div className="relative" ref={cashReturnDatePickerRef}>
                       <button
                         onClick={() => { setShowCashReturnDatePicker(v => !v); setShowCashReturnMonthPicker(false); }}
-                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${cashReturnFilterDate ? 'bg-amber-500 text-white border-amber-500' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${cashReturnFilterDate ? 'bg-amber-500 text-white border-amber-500' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -1581,13 +1485,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showCashReturnDatePicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Date</span>
                             {cashReturnFilterDate && (
                               <button
                                 onClick={() => { setCashReturnFilterDate(''); setShowCashReturnDatePicker(false); applyCashReturnFilters(''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -1605,7 +1509,7 @@ export default function Collections() {
                     <div className="relative" ref={cashReturnMonthPickerRef}>
                       <button
                         onClick={() => { setShowCashReturnMonthPicker(v => !v); setShowCashReturnDatePicker(false); }}
-                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${cashReturnFilterMonth ? 'bg-amber-500 text-white border-amber-500' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-150'
+                        className={`flex items-center space-x-2 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${cashReturnFilterMonth ? 'bg-amber-500 text-white border-amber-500' : 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200'
                           }`}
                       >
                         <Calendar className="h-3.5 w-3.5" />
@@ -1616,13 +1520,13 @@ export default function Collections() {
                         <ChevronDown className="h-3 w-3" />
                       </button>
                       {showCashReturnMonthPicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                           <div className="flex justify-between items-center mb-3">
                             <span className="text-xs font-bold text-gray-700">Select Month</span>
                             {cashReturnFilterMonth && (
                               <button
                                 onClick={() => { setCashReturnFilterMonth(''); setShowCashReturnMonthPicker(false); applyCashReturnFilters(cashReturnFilterDate, ''); }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                                className="text-xs text-red-500 hover:text-red-700 font-semibold"
                               >Clear</button>
                             )}
                           </div>
@@ -1644,9 +1548,9 @@ export default function Collections() {
                 </div>
 
                 <div className="overflow-x-auto w-full">
-                  <div className="min-w-[800px]">
+                  <div className="min-w-[560px] md:min-w-[720px]">
                     {/* Fixed header */}
-                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden">
+                    <div className="bg-gray-50 border-b border-gray-200 rounded-t-xl overflow-hidden stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '25%' }} />
@@ -1654,23 +1558,23 @@ export default function Collections() {
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '10%' }} />
-                          <col style={{ width: '15%' }} />
+                          {!isViewMode && <col style={{ width: '15%' }} />}
                         </colgroup>
                         <thead>
-                          <tr className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                          <tr className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                             <th className="pl-8 pr-4 py-3 text-left">Returned By</th>
                             <th className="px-4 py-3 text-left">Reason</th>
                             <th className="px-4 py-3 text-center">Type</th>
                             <th className="px-4 py-3 text-center">Date</th>
                             <th className="px-4 py-3 text-right">Amount</th>
-                            <th className="px-4 py-3 text-center">Actions</th>
+                            {!isViewMode && <th className="px-4 py-3 text-center">Actions</th>}
                           </tr>
                         </thead>
                       </table>
                     </div>
 
                     {/* Scrollable body */}
-                    <div className="overflow-y-auto max-h-[400px]">
+                    <div className="overflow-y-auto max-h-[60vh] stable-gutter">
                       <table className="w-full table-fixed text-left border-collapse">
                         <colgroup>
                           <col style={{ width: '25%' }} />
@@ -1678,15 +1582,15 @@ export default function Collections() {
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '15%' }} />
                           <col style={{ width: '10%' }} />
-                          <col style={{ width: '15%' }} />
+                          {!isViewMode && <col style={{ width: '15%' }} />}
                         </colgroup>
-                        <tbody className={`divide-y divide-slate-200 text-xs ${loadingCashReturn && cashReturnDeposits.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
+                        <tbody className={`divide-y divide-gray-100 text-sm ${loadingCashReturn && cashReturnDeposits.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
                           {loadingCashReturn && cashReturnDeposits.length === 0 ? (
-                            <tr><td colSpan={6} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-400" /></td></tr>
+                            <tr><td colSpan={6} className="px-4 py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-gray-500" /></td></tr>
                           ) : cashReturnDeposits.length === 0 ? (
                             <tr>
                               <td colSpan={6} className="px-4 py-12 text-center h-28">
-                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-400">
+                                <div className="min-h-28 flex flex-col items-center justify-center space-y-2 text-gray-500">
                                   <Coins className="h-7 w-7 opacity-30" />
                                   <p className="text-xs font-semibold">No cash returns recorded</p>
                                 </div>
@@ -1704,26 +1608,26 @@ export default function Collections() {
                                   <span className={`text-gray-600 ${isExpanded ? 'whitespace-normal break-words block' : 'truncate block'}`} title={dep.reason || ''}>{dep.reason || '-'}</span>
                                 </td>
                                 <td className="px-4 py-3 w-[15%] text-center">
-                                  <span className={`inline-block px-2 py-1 text-[10px] font-bold rounded-full ${dep.type === 'Canteen' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}`}>
+                                  <span className={`inline-block px-2 py-1 text-xs font-bold rounded-full ${dep.type === 'Canteen' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}`}>
                                     {dep.type}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 w-[15%] text-center text-gray-500 font-medium text-[11px]">
+                                <td className="px-4 py-3 w-[15%] text-center text-gray-500 font-medium whitespace-nowrap">
                                   {new Date(dep.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </td>
-                                <td className="px-4 py-3 w-[10%] text-right font-bold text-amber-600 whitespace-nowrap">{formatCurrency(dep.amount)}</td>
-                                <td className="px-4 py-3 w-[15%] text-center" onClick={(e) => e.stopPropagation()}>
-                                  {!isViewMode && (
+                                <td className="px-4 py-3 w-[10%] text-right font-bold text-amber-600 whitespace-nowrap tabular-nums">{formatCurrency(dep.amount)}</td>
+                                {!isViewMode && (
+                                  <td className="px-4 py-3 w-[15%] text-center" onClick={(e) => e.stopPropagation()}>
                                     <div className="flex items-center justify-center space-x-1">
-                                      <button onClick={() => handleEditCashReturn(dep)} title="Edit" className="p-1 rounded-md text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors">
+                                      <button onClick={() => handleEditCashReturn(dep)} title="Edit" className="p-1 rounded-md text-gray-500 hover:text-amber-600 hover:bg-amber-50 transition-colors">
                                         <Pencil className="h-3.5 w-3.5" />
                                       </button>
-                                      <button onClick={() => openDeleteModal(dep.id, dep.returned_by, 'cash-return')} title="Delete" className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                      <button onClick={() => openDeleteModal(dep.id, dep.returned_by, 'cash-return')} title="Delete" className="p-1 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors">
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
-                                  )}
-                                </td>
+                                  </td>
+                                )}
                               </tr>
                             )})
                           )}
@@ -1742,7 +1646,7 @@ export default function Collections() {
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
                 <div className="flex justify-between items-center">
                   <h2 className="text-sm font-bold text-gray-900">{editingId !== null ? 'Edit Payment' : 'Record New Payment'}</h2>
-                  <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
+                  <button onClick={() => setShowModal(false)} className="text-gray-500 hover:text-gray-600"><X className="h-4 w-4" /></button>
                 </div>
 
                 {modalError && (
@@ -1783,7 +1687,7 @@ export default function Collections() {
                 <div className="space-y-3 text-xs">
                   {incomeModalTab === 'consignee' ? (
                     <div>
-                      <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Consignee Name</label>
+                      <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Consignee Name</label>
                       <div className="relative" ref={suggestRef}>
                         <input
                           type="text"
@@ -1797,7 +1701,7 @@ export default function Collections() {
                             {suggestions.map(c => (
                               <button key={c.id} onClick={() => handleSelectConsignee(c)} className="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center justify-between">
                                 <span>{c.vendor_name}</span>
-                                <span className="text-[10px] text-gray-400">{c.stall_no}</span>
+                                <span className="text-xs text-gray-500">{c.stall_no}</span>
                               </button>
                             ))}
                           </div>
@@ -1811,7 +1715,7 @@ export default function Collections() {
                         <div className="flex bg-gray-100 rounded-lg p-0.5">
                           <button
                             onClick={() => { setExternalSubTab('canteen'); setForm(EMPTY_INCOME_FORM); }}
-                            className={`flex-1 py-1.5 text-[11px] font-bold rounded-md transition-all ${
+                            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
                               externalSubTab === 'canteen'
                                 ? 'bg-white text-[#006B4D] shadow-sm'
                                 : 'text-gray-500 hover:text-gray-700'
@@ -1821,7 +1725,7 @@ export default function Collections() {
                           </button>
                           <button
                             onClick={() => { setExternalSubTab('coconut'); setForm(EMPTY_INCOME_FORM); }}
-                            className={`flex-1 py-1.5 text-[11px] font-bold rounded-md transition-all ${
+                            className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
                               externalSubTab === 'coconut'
                                 ? 'bg-white text-orange-600 shadow-sm'
                                 : 'text-gray-500 hover:text-gray-700'
@@ -1833,14 +1737,14 @@ export default function Collections() {
                       )}
                       {/* Sub-tab indicator when editing */}
                       {editingId && (
-                        <div className={`text-[10px] font-bold px-2 py-1 rounded-full w-fit ${
+                        <div className={`text-xs font-bold px-2 py-1 rounded-full w-fit ${
                           externalSubTab === 'coconut' ? 'bg-orange-100 text-orange-700' : 'bg-green-100 text-[#006B4D]'
                         }`}>
                           {externalSubTab === 'coconut' ? 'Coconut Income' : 'Canteen Income'}
                         </div>
                       )}
                       <div>
-                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Source Name</label>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Source Name</label>
                         <input
                           type="text"
                           value={form.consignee_name}
@@ -1853,17 +1757,17 @@ export default function Collections() {
                   )}
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Amount</label>
                     <input type="number" value={form.amount} onChange={e => setForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]" />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Date</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Date</label>
                     <input type="date" value={form.date} onChange={e => setForm(prev => ({ ...prev, date: e.target.value }))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]" />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Status</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Status</label>
                     <select value={form.status} onChange={e => setForm(prev => ({ ...prev, status: e.target.value }))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D]">
                       <option value="paid">Paid</option>
                       <option value="unpaid">Unpaid</option>
@@ -1889,7 +1793,7 @@ export default function Collections() {
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
                 <div className="flex justify-between items-center">
                   <h2 className="text-sm font-bold text-gray-900">{editingExpenseId !== null ? 'Edit Expense' : 'Record New Expense'}</h2>
-                  <button onClick={() => setShowExpenseModal(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
+                  <button onClick={() => setShowExpenseModal(false)} className="text-gray-500 hover:text-gray-600"><X className="h-4 w-4" /></button>
                 </div>
 
                 {/* Modal Tabs */}
@@ -1921,7 +1825,7 @@ export default function Collections() {
 
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Expense Name</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Expense Name</label>
                     <input
                       type="text"
                       value={expenseForm.name}
@@ -1932,7 +1836,7 @@ export default function Collections() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Requested By</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Requested By</label>
                     <input
                       type="text"
                       value={expenseForm.requested_by}
@@ -1943,7 +1847,7 @@ export default function Collections() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Reason (Optional)</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Reason (Optional)</label>
                     <input
                       type="text"
                       value={expenseForm.reason}
@@ -1954,12 +1858,12 @@ export default function Collections() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Amount</label>
                     <input type="number" value={expenseForm.amount} onChange={e => setExpenseForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-red-600" />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Date</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Date</label>
                     <input type="date" value={expenseForm.date} onChange={e => setExpenseForm(prev => ({ ...prev, date: e.target.value }))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-red-600" />
                   </div>
                 </div>
@@ -1980,7 +1884,7 @@ export default function Collections() {
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
                 <div className="flex justify-between items-center">
                   <h2 className="text-sm font-bold text-gray-900">{editingCashReturnId !== null ? 'Edit Cash Return' : 'Record New Cash Return'}</h2>
-                  <button onClick={() => setShowCashReturnModal(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
+                  <button onClick={() => setShowCashReturnModal(false)} className="text-gray-500 hover:text-gray-600"><X className="h-4 w-4" /></button>
                 </div>
 
                 {modalError && (
@@ -2018,7 +1922,7 @@ export default function Collections() {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Returned By</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Returned By</label>
                     <input
                       type="text"
                       value={cashReturnForm.returned_by}
@@ -2029,7 +1933,7 @@ export default function Collections() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Reason (Optional)</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Reason (Optional)</label>
                     <input
                       type="text"
                       value={cashReturnForm.reason}
@@ -2040,12 +1944,12 @@ export default function Collections() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Amount</label>
                     <input type="number" value={cashReturnForm.amount} onChange={e => setCashReturnForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-amber-500" />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Date</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Date</label>
                     <input type="date" value={cashReturnForm.date} onChange={e => setCashReturnForm(prev => ({ ...prev, date: e.target.value }))} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-amber-500" />
                   </div>
                 </div>
@@ -2066,7 +1970,7 @@ export default function Collections() {
               <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
                 <div className="flex justify-between items-center">
                   <h2 className="text-sm font-bold text-gray-900">{editingCashOnBankId !== null ? 'Edit Bank Deposit' : 'Record New Bank Deposit'}</h2>
-                  <button onClick={() => setShowCashOnBankModal(false)} className="text-gray-400 hover:text-gray-600"><X className="h-4 w-4" /></button>
+                  <button onClick={() => setShowCashOnBankModal(false)} className="text-gray-500 hover:text-gray-600"><X className="h-4 w-4" /></button>
                 </div>
 
                 {cashOnBankError && (
@@ -2096,12 +2000,12 @@ export default function Collections() {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Amount</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Amount</label>
                     <input type="number" min="0" step="0.01" value={cashOnBankInput} onChange={e => setCashOnBankInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSaveCashOnBank()} placeholder="0.00" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-600" />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Date Deposited</label>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Date Deposited</label>
                     <input type="date" value={cashOnBankDate} onChange={e => setCashOnBankDate(e.target.value)} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-blue-600" />
                   </div>
                 </div>

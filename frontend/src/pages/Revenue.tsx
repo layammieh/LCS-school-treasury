@@ -186,15 +186,15 @@ export default function Revenue() {
       <div className="flex-1 flex flex-col overflow-y-auto max-h-screen">
         <Header />
 
-        <main className="p-8 space-y-6">
+        <main className="p-4 sm:p-6 lg:p-8 space-y-6">
           {/* Header */}
-          <div className="flex justify-between items-start">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-955 tracking-tight leading-none">Revenue Sharing Setup</h1>
-              <p className="text-xs text-gray-500 mt-1">Configure automated distribution percentages for incoming funds. Ensure all distributions total 100% before saving changes.</p>
+              <h1 className="text-2xl font-bold text-gray-900 tracking-tight leading-tight">Revenue sharing</h1>
+              <p className="text-sm text-gray-600 mt-1">How canteen income is shared between funds. The percentages should add up to 100%.</p>
             </div>
             {!isViewMode && (
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button 
                   onClick={() => setShowPDFModal(true)}
                   className="flex items-center space-x-1.5 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-50 transition-colors"
@@ -220,11 +220,11 @@ export default function Revenue() {
             <div className="p-6 lg:col-span-3 flex flex-col justify-between space-y-8">
               <div className="space-y-6">
                 <div className="flex justify-between items-center">
-                  <h3 className="text-xs font-bold text-gray-905 tracking-tight uppercase">Distribution Rules</h3>
+                  <h3 className="text-sm font-bold text-gray-900">Funds</h3>
                   {!isViewMode && (
                     <button
                       onClick={openAddModal}
-                      className="flex items-center space-x-1.5 px-3 py-1 bg-[#006B4D] hover:bg-[#00523b] text-white text-[10px] font-bold rounded-lg transition-colors"
+                      className="flex items-center space-x-1.5 px-3 py-1 bg-[#006B4D] hover:bg-[#00523b] text-white text-xs font-bold rounded-lg transition-colors"
                     >
                       <Plus className="h-3 w-3" />
                       <span>Add Recipient</span>
@@ -236,11 +236,11 @@ export default function Revenue() {
                 <div className={`space-y-3.5 max-h-[480px] overflow-y-auto pr-1 ${loadingRecipients && recipients.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
                   {loadingRecipients && recipients.length === 0 ? (
                     <div className="flex justify-center py-12">
-                      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+                      <Loader2 className="h-6 w-6 animate-spin text-gray-500" />
                     </div>
                   ) : recipients.length === 0 ? (
-                    <div className="text-center py-12 text-gray-400 text-xs">
-                      No recipients added yet. Click "Add Recipient" to get started.
+                    <div className="text-center py-12 text-gray-500 text-xs">
+                      No recipients added yet.{!isViewMode && ' Click "Add Recipient" to get started.'}
                     </div>
                   ) : (
                     recipients.map((recipient) => {
@@ -251,41 +251,41 @@ export default function Revenue() {
                       return (
                         <div key={recipient.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-gray-50/50 border border-gray-200 rounded-xl">
                           <div className="flex items-center space-x-3 w-full sm:w-auto flex-1">
-                            <div className={`bg-${recipient.color}/15 p-2 rounded-lg text-${recipient.color}`}>
+                            <div className="p-2 rounded-lg text-gray-800" style={{ backgroundColor: `${recipient.color.replace(/[[\]]/g, '')}40` }}>
                               <IconComponent className="h-5 w-5" />
                             </div>
                             <div className="flex-1">
-                              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Fund Name</p>
-                              <p className="text-xs font-bold text-gray-800 mt-0.5">{recipient.name}</p>
+                              <p className="text-sm font-semibold text-gray-900">{recipient.name}</p>
                             </div>
                           </div>
                           
                           <div className="flex items-center justify-between sm:justify-end space-x-3 w-full sm:w-auto">
                             <div className="flex items-center space-x-2">
-                              <span className="text-[10px] font-bold text-gray-400 uppercase">Percentage</span>
-                              <div className="relative w-20">
+                              <span className="text-sm text-gray-600">Share</span>
+                              <div className="relative w-24">
                                 <input
                                   type="number"
+                                  aria-label={`Percentage for ${recipient.name}`}
                                   value={recipient.percentage}
                                   onChange={(e) => !isViewMode && updatePercentage(recipient.id, parseInt(e.target.value) || 0)}
                                   readOnly={isViewMode}
-                                  className={`w-full text-right pr-6 pl-2 py-1.5 bg-gray-100 border border-gray-200 rounded-md font-bold text-xs focus:outline-none focus:ring-1 focus:ring-[#006B4D] text-gray-700 ${isViewMode ? 'cursor-default' : ''}`}
+                                  className={`w-full text-right pr-6 pl-2 py-1.5 bg-gray-100 border border-gray-200 rounded-md font-semibold text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-[#006B4D] text-gray-700 ${isViewMode ? 'cursor-default' : ''}`}
                                 />
-                                <span className="absolute right-2.5 top-2 text-[10px] font-bold text-gray-400">%</span>
+                                <span className="absolute right-2.5 inset-y-0 flex items-center text-xs font-bold text-gray-500">%</span>
                               </div>
                             </div>
                             {!isViewMode && (
                               <div className="flex items-center space-x-1">
                                 <button
                                   onClick={() => openEditModal(recipient)}
-                                  className="p-1.5 rounded-md transition-colors text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                                  className="p-1.5 rounded-md transition-colors text-gray-500 hover:text-gray-600 hover:bg-gray-100"
                                   title="Edit recipient"
                                 >
                                   <Edit2 className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                   onClick={() => openDeleteModal(recipient.id, recipient.name)}
-                                  className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                                  className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -300,15 +300,15 @@ export default function Revenue() {
               </div>
 
               {/* Rules Footer Totals Monitor */}
-              <div className="flex justify-between items-center pt-4 border-t border-gray-150">
+              <div className="flex justify-between items-center pt-4 border-t border-gray-200">
                 <div>
-                  <span className="text-[10px] text-gray-400 font-bold uppercase">Configuration State</span>
-                  <p className={`text-xs font-bold mt-0.5 ${totalPercentage === 100 ? 'text-emerald-600' : 'text-amber-500'}`}>
-                    {totalPercentage === 100 ? '✓ Balanced Allocation' : '🛈 Must balance to 100%'}
+                  <span className="text-sm text-gray-600">Status</span>
+                  <p className={`text-sm font-semibold mt-0.5 ${totalPercentage === 100 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {totalPercentage === 100 ? '✓ Adds up to 100%' : 'Needs to add up to 100%'}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[10px] text-gray-400 font-bold uppercase text-right block">Total Allocation</span>
+                  <span className="text-sm text-gray-600 text-right block">Total</span>
                   <p className={`text-xl font-extrabold mt-0.5 tracking-tight text-right ${totalPercentage === 100 ? 'text-emerald-600' : 'text-gray-800'}`}>
                     {totalPercentage}%
                   </p>
@@ -320,14 +320,14 @@ export default function Revenue() {
             <div className="p-6 lg:col-span-2 bg-gray-50/30 flex flex-col justify-between space-y-6">
               <div className="space-y-4 flex-1 flex flex-col">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <h3 className="text-xs font-bold text-gray-905 tracking-tight uppercase">Live Distribution Preview</h3>
+                  <h3 className="text-sm font-bold text-gray-900">Amount for each fund</h3>
                   
                   {/* Filter controls context */}
                   <div className="flex items-center space-x-2 self-end sm:self-auto">
                     <div className="relative" ref={monthPickerRef}>
                       <button
                         onClick={() => setShowMonthPicker(v => !v)}
-                        className={`flex items-center space-x-1.5 px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-colors ${filterMonth
+                        className={`flex items-center space-x-1.5 px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${filterMonth
                             ? 'bg-[#006B4D] text-white border-[#006B4D]'
                             : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                           }`}
@@ -340,16 +340,16 @@ export default function Revenue() {
                         <ChevronDown className="h-2.5 w-2.5" />
                       </button>
                       {showMonthPicker && (
-                        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-60">
+                        <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-60">
                           <div className="flex justify-between items-center mb-2">
-                            <span className="text-[11px] font-bold text-gray-700">Filter Collections</span>
+                            <span className="text-xs font-bold text-gray-700">Filter Collections</span>
                             {filterMonth && (
                               <button
                                 onClick={() => {
                                   setFilterMonth('');
                                   setShowMonthPicker(false);
                                 }}
-                                className="text-[10px] text-red-500 hover:text-red-700 font-bold"
+                                className="text-xs text-red-500 hover:text-red-700 font-bold"
                               >Clear</button>
                             )}
                           </div>
@@ -366,34 +366,34 @@ export default function Revenue() {
                 </div>
 
                 {/* Expanded Table Workspace with larger height limit and rows */}
-                <div className="overflow-x-auto border border-gray-200 rounded-xl bg-white flex-1 overflow-y-auto max-h-[420px] shadow-inner">
-                  <table className="w-full min-w-[400px] text-left border-collapse text-xs">
+                <div className="overflow-x-auto border border-gray-200 rounded-xl bg-white flex-1 overflow-y-auto max-h-[420px]">
+                  <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="bg-gray-50 border-b border-gray-200 font-bold text-gray-400 uppercase text-[10px] tracking-wider sticky top-0 z-10">
-                        <th className="px-5 py-3.5">Target Fund</th>
-                        <th className="px-5 py-3.5">Weight</th>
-                        <th className="px-5 py-3.5 text-right">Yield</th>
+                      <tr className="bg-gray-50 border-b border-gray-200 font-bold text-gray-500 uppercase text-xs tracking-wider sticky top-0 z-10">
+                        <th className="px-4 py-3">Fund</th>
+                        <th className="px-2 py-3 text-right">Share</th>
+                        <th className="px-4 py-3 text-right">Amount</th>
                       </tr>
                     </thead>
                     <tbody className={`divide-y divide-gray-100 ${loadingRecipients && recipients.length > 0 ? 'opacity-50 pointer-events-none transition-opacity' : ''}`}>
                       {loadingRecipients && recipients.length === 0 ? (
                         <tr>
                           <td colSpan={3} className="px-5 py-16 text-center">
-                            <Loader2 className="h-5 w-5 animate-spin mx-auto text-gray-400" />
+                            <Loader2 className="h-5 w-5 animate-spin mx-auto text-gray-500" />
                           </td>
                         </tr>
                       ) : recipients.length === 0 ? (
                         <tr>
-                          <td colSpan={3} className="px-5 py-16 text-center text-gray-400 text-xs">
-                            Add allocation weights to run yield estimates.
+                          <td colSpan={3} className="px-5 py-16 text-center text-gray-500 text-xs">
+                            Amounts appear here once funds are added.
                           </td>
                         </tr>
                       ) : (
                         recipients.map((recipient) => (
                           <tr key={recipient.id} className="hover:bg-gray-50/70 transition-colors">
-                            <td className="px-5 py-3.5 font-semibold text-gray-800 truncate max-w-[140px]">{recipient.name}</td>
-                            <td className="px-5 py-3.5 font-bold text-gray-500">{recipient.percentage}%</td>
-                            <td className="px-5 py-3.5 text-right font-extrabold text-gray-900 text-sm">
+                            <td className="px-4 py-3 font-medium text-gray-800">{recipient.name}</td>
+                            <td className="px-2 py-3 text-right tabular-nums text-gray-600">{recipient.percentage}%</td>
+                            <td className="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap text-gray-900">
                               ₱{((canteenIncome * recipient.percentage) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </td>
                           </tr>
@@ -406,7 +406,7 @@ export default function Revenue() {
 
               {/* Dynamic Bottom Income Banner context */}
               <div className="flex justify-between items-center bg-white p-4 border border-gray-200 rounded-xl shadow-sm">
-                <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Total Canteen Income</span>
+                <span className="text-xs text-gray-500 font-bold uppercase tracking-wider">Total Canteen Income</span>
                 <span className="text-base font-black text-emerald-600">
                   ₱{canteenIncome.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
@@ -423,7 +423,7 @@ export default function Revenue() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
             <div className="flex justify-between items-center">
               <h2 className="text-sm font-bold text-gray-900">Add Recipient</h2>
-              <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+              <button onClick={() => setShowAddModal(false)} className="text-gray-500 hover:text-gray-600 transition-colors">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -435,7 +435,7 @@ export default function Revenue() {
                 </div>
               )}
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Recipient Name</label>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Recipient Name</label>
                 <input
                   type="text"
                   value={newRecipientName}
@@ -446,7 +446,7 @@ export default function Revenue() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Percentage</label>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Percentage</label>
                 <input
                   type="number"
                   value={newRecipientPercentage}
@@ -455,7 +455,7 @@ export default function Revenue() {
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D] placeholder:text-gray-400"
                 />
                 {newRecipientPercentage && !isNaN(parseInt(newRecipientPercentage)) && (
-                  <p className="text-[10px] text-[#006B4D] mt-1 font-semibold">
+                  <p className="text-xs text-[#006B4D] mt-1 font-semibold">
                     Allocated Amount: ₱{((canteenIncome * parseInt(newRecipientPercentage)) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 )}
@@ -487,7 +487,7 @@ export default function Revenue() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-5">
             <div className="flex justify-between items-center">
               <h2 className="text-sm font-bold text-gray-900">Edit Recipient</h2>
-              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors">
+              <button onClick={() => setShowEditModal(false)} className="text-gray-500 hover:text-gray-600 transition-colors">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -499,7 +499,7 @@ export default function Revenue() {
                 </div>
               )}
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Recipient Name</label>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Recipient Name</label>
                 <input
                   type="text"
                   value={editModalName}
@@ -511,7 +511,7 @@ export default function Revenue() {
               </div>
 
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">Percentage</label>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Percentage</label>
                 <input
                   type="number"
                   value={editModalPercentage}
@@ -520,7 +520,7 @@ export default function Revenue() {
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-gray-800 focus:outline-none focus:ring-1 focus:ring-[#006B4D] placeholder:text-gray-400"
                 />
                 {editModalPercentage && !isNaN(parseInt(editModalPercentage)) && (
-                  <p className="text-[10px] text-[#006B4D] mt-1 font-semibold">
+                  <p className="text-xs text-[#006B4D] mt-1 font-semibold">
                     Allocated Amount: ₱{((canteenIncome * parseInt(editModalPercentage)) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
                 )}

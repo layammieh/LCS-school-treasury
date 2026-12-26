@@ -104,11 +104,11 @@ export default function Settings() {
           userName={user?.full_name}
         />
 
-        <main className="p-8 space-y-6">
+        <main className="p-4 sm:p-6 lg:p-8 space-y-6">
           {/* Header title */}
           <div>
-            <h1 className="text-2xl font-bold text-gray-955 tracking-tight leading-none">Account Settings</h1>
-            <p className="text-xs text-gray-500 mt-1">Manage your institutional credentials, preference and system configuration.</p>
+            <h1 className="text-2xl font-bold text-gray-900 tracking-tight leading-tight">Account Settings</h1>
+            <p className="text-sm text-gray-600 mt-1">Manage your institutional credentials, preference and system configuration.</p>
           </div>
 
           {/* Settings grid */}
@@ -144,15 +144,15 @@ export default function Settings() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-gray-900 leading-none">{user?.full_name || user?.username}</h3>
-                  <p className="text-[10px] text-gray-500 mt-1 font-semibold">LCS Office</p>
-                  <span className="text-[10px] text-gray-400 mt-0.5 block">{user?.email}</span>
+                  <p className="text-xs text-gray-500 mt-1 font-semibold">LCS Office</p>
+                  <span className="text-xs text-gray-500 mt-0.5 block">{user?.email}</span>
                 </div>
 
                 <div className="w-full space-y-1 pt-4 border-t border-gray-100 text-xs">
                   <button 
                     onClick={() => setActiveTab('profile')}
                     className={`w-full flex items-center space-x-2.5 px-3 py-2 font-bold rounded-lg transition-colors text-left ${
-                      activeTab === 'profile' ? 'bg-[#4ADE80] text-[#003D29]' : 'text-gray-550 hover:bg-gray-50'
+                      activeTab === 'profile' ? 'bg-[#4ADE80] text-[#003D29]' : 'text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     <User className="w-4 h-4 shrink-0" />
@@ -161,7 +161,7 @@ export default function Settings() {
                   <button 
                     onClick={() => setActiveTab('security')}
                     className={`w-full flex items-center space-x-2.5 px-3 py-2 font-semibold rounded-lg transition-colors text-left ${
-                      activeTab === 'security' ? 'bg-[#4ADE80] text-[#003D29]' : 'text-gray-550 hover:bg-gray-50'
+                      activeTab === 'security' ? 'bg-[#4ADE80] text-[#003D29]' : 'text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     <Lock className="w-4 h-4 shrink-0" />
@@ -171,16 +171,16 @@ export default function Settings() {
               </div>
 
               {/* Account Management Card */}
-              <div className="bg-white p-5 rounded-xl border border-gray-205 shadow-sm space-y-4">
+              <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-4">
                 <div>
-                  <p className="text-[10px] text-red-500 font-bold uppercase tracking-wider">Account Management</p>
-                  <p className="text-[10px] text-gray-400 leading-relaxed mt-1">
+                  <p className="text-xs text-red-500 font-bold uppercase tracking-wider">Account Management</p>
+                  <p className="text-xs text-gray-500 leading-relaxed mt-1">
                     Log out from this device.
                   </p>
                 </div>
                 <button
                   onClick={() => setLogoutModalOpen(true)}
-                  className="w-full border border-red-200 hover:bg-red-50 text-red-650 font-bold text-xs py-2 rounded-lg transition-colors flex items-center justify-center space-x-1.5"
+                  className="w-full border border-red-200 hover:bg-red-50 text-red-600 font-bold text-xs py-2 rounded-lg transition-colors flex items-center justify-center space-x-1.5"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Log Out of LCS Treasury</span>
@@ -194,12 +194,12 @@ export default function Settings() {
               
               {activeTab === 'profile' && (
                 <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-6">
-                  <h3 className="text-xs font-bold text-gray-905 tracking-tight uppercase">Personal Information</h3>
+                  <h3 className="text-xs font-bold text-gray-900 tracking-tight uppercase">Personal Information</h3>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-semibold text-gray-600">
                     {/* Full Name */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block" htmlFor="fullname">Full Name</label>
+                      <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block" htmlFor="fullname">Full Name</label>
                       <input 
                         id="fullname"
                         type="text" 
@@ -211,7 +211,7 @@ export default function Settings() {
 
                     {/* Email Address */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block" htmlFor="email">Email Address</label>
+                      <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block" htmlFor="email">Email Address</label>
                       <input 
                         id="email"
                         type="email" 
@@ -223,7 +223,7 @@ export default function Settings() {
 
                     {/* Bio */}
                     <div className="md:col-span-2 space-y-1.5">
-                      <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block" htmlFor="bio">Institutional Bio</label>
+                      <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block" htmlFor="bio">Institutional Bio</label>
                       <textarea 
                         id="bio"
                         rows={3}
@@ -248,12 +248,12 @@ export default function Settings() {
 
               {activeTab === 'security' && (
                 <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-6">
-                  <h3 className="text-xs font-bold text-gray-905 tracking-tight uppercase">Security & Privacy</h3>
+                  <h3 className="text-xs font-bold text-gray-900 tracking-tight uppercase">Security & Privacy</h3>
                   
                   <div className="space-y-4 text-xs font-semibold text-gray-600">
                     {/* New Password */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block" htmlFor="newpassword">New Password</label>
+                      <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block" htmlFor="newpassword">New Password</label>
                       <input 
                         id="newpassword"
                         type="password" 
@@ -265,7 +265,7 @@ export default function Settings() {
 
                     {/* Confirm Password */}
                     <div className="space-y-1.5">
-                      <label className="text-[10px] text-gray-400 font-bold uppercase tracking-wider block" htmlFor="confirmpassword">Confirm New Password</label>
+                      <label className="text-xs text-gray-500 font-bold uppercase tracking-wider block" htmlFor="confirmpassword">Confirm New Password</label>
                       <input 
                         id="confirmpassword"
                         type="password" 

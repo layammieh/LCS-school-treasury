@@ -24,6 +24,11 @@ export default function Sidebar({ activePage }: SidebarProps) {
   const close = useSidebarStore(state => state.close);
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
 
+  // On phones the menu covers the page, so close it once a page is chosen
+  const closeOnPhone = () => {
+    if (window.innerWidth < 768) close();
+  };
+
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { id: 'consignees', label: 'Consignees', path: '/consignees', icon: Users },
@@ -42,7 +47,7 @@ export default function Sidebar({ activePage }: SidebarProps) {
         />
       )}
 
-      <aside className={`fixed md:relative inset-y-0 left-0 bg-[#003D29] text-white flex flex-col justify-between shrink-0 shadow-lg min-h-screen z-50 transition-all duration-300 overflow-hidden ${isOpen ? 'translate-x-0 w-64 p-4' : '-translate-x-full w-0 p-0'}`}>
+      <aside aria-label="Main menu" className={`fixed md:relative inset-y-0 left-0 bg-[#003D29] text-white flex flex-col justify-between shrink-0 shadow-lg min-h-screen z-50 transition-all duration-300 overflow-hidden ${isOpen ? 'translate-x-0 w-64 p-4' : '-translate-x-full w-0 p-0 invisible'}`}>
         <div>
           {/* Logo Brand */}
           <div className="flex items-center justify-between px-2 py-4 mb-4 border-b border-white/10">
@@ -52,11 +57,11 @@ export default function Sidebar({ activePage }: SidebarProps) {
               </div>
               <div>
                 <h2 className="font-bold text-sm tracking-wide text-white leading-none">LCS Treasury</h2>
-                <span className="text-[9px] text-gray-400 uppercase tracking-widest font-semibold block mt-0.5">School Administration</span>
+                <span className="text-xs text-gray-300 block mt-1 whitespace-nowrap">School Administration</span>
               </div>
             </div>
             {/* Close button */}
-            <button onClick={close} className="text-gray-400 hover:text-white p-1">
+            <button onClick={close} aria-label="Close menu" className="text-gray-300 hover:text-white p-1">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -71,7 +76,9 @@ export default function Sidebar({ activePage }: SidebarProps) {
                 <Link
                   key={item.id}
                   to={item.path}
-                  className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg font-semibold text-xs transition-colors ${isActive
+                  onClick={closeOnPhone}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg font-semibold text-sm transition-colors ${isActive
                       ? 'text-[#003D29] bg-[#4ADE80]'
                       : 'text-gray-300 hover:text-white hover:bg-white/5'
                     }`}
@@ -89,7 +96,8 @@ export default function Sidebar({ activePage }: SidebarProps) {
           <div className="border-t border-white/10 pt-4">
             <Link
               to="/settings"
-              className={`flex items-center space-x-3 px-3 py-2 rounded-lg font-semibold text-xs transition-colors ${activePage === 'settings'
+              onClick={closeOnPhone}
+              className={`flex items-center space-x-3 px-3 py-2 rounded-lg font-semibold text-sm transition-colors ${activePage === 'settings'
                   ? 'text-[#003D29] bg-[#4ADE80]'
                   : 'text-gray-300 hover:text-white hover:bg-white/5'
                 }`}

@@ -75,7 +75,8 @@ export default function Header({
         {/* School Year Button */}
         <button 
           onClick={() => setShowYearMenu(true)}
-          className="flex items-center space-x-2 px-3 py-2 bg-gradient-to-r from-[#006B4D] to-[#00523b] text-white rounded-lg shadow-sm border border-[#004d38] hover:from-[#00523b] hover:to-[#004238] transition-all text-xs font-semibold whitespace-nowrap"
+          aria-label={`School year ${schoolYear}. Change`}
+          className="flex items-center space-x-2 px-3 py-2 bg-white text-gray-700 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors text-xs font-semibold whitespace-nowrap"
         >
           <Calendar className="h-4 w-4" />
           <span>{schoolYear}</span>
@@ -89,7 +90,8 @@ export default function Header({
                 <h2 className="text-sm font-bold text-gray-900">Select School Year</h2>
                 <button 
                   onClick={() => setShowYearMenu(false)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
+                  aria-label="Close"
+                  className="text-gray-500 hover:text-gray-600 transition-colors"
                 >
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -124,7 +126,7 @@ export default function Header({
         {isViewMode ? (
           <button
             onClick={() => setShowLoginModal(true)}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-[#006B4D] hover:bg-[#005a3e] text-white text-xs font-semibold rounded-lg transition-colors"
+            className="flex items-center space-x-1.5 px-3 py-2 border border-[#006B4D] bg-[#006B4D] hover:bg-[#005a3e] text-white text-xs font-semibold rounded-lg transition-colors"
             title="Log in to your account"
           >
             <LogIn className="h-3.5 w-3.5" />
@@ -133,7 +135,7 @@ export default function Header({
         ) : (
           <button
             onClick={() => setLogoutModalOpen(true)}
-            className="text-gray-400 hover:text-red-500 transition-colors"
+            className="text-gray-500 hover:text-red-500 transition-colors"
             title="Log out"
           >
             <LogOut className="h-4 w-4" />
@@ -144,11 +146,11 @@ export default function Header({
         <div className="flex items-center space-x-3 border-l border-gray-200 pl-3 md:pl-5">
           <div className="text-right hidden sm:block">
             <p className="text-xs font-bold text-gray-900 leading-none">{displayName}</p>
-            <span className="text-[9px] text-gray-500 font-semibold block mt-0.5">{displayRole}</span>
+            <span className="text-xs text-gray-500 font-semibold block mt-0.5">{displayRole}</span>
           </div>
           {isViewMode ? (
             <div className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center">
-              <Eye className="h-4 w-4 text-gray-400" />
+              <Eye className="h-4 w-4 text-gray-500" />
             </div>
           ) : (
             <img

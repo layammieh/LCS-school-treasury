@@ -2,6 +2,8 @@ import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
+import { FundPanel } from '../components/FundPanel';
+import { MonthlyChart } from '../components/MonthlyChart';
 import { useSchoolYearStore } from '../store/schoolYearStore';
 import {
   Calendar,
@@ -50,32 +52,19 @@ export default function Dashboard() {
       .finally(() => setLoading(false));
   }, [schoolYear, filterMonth, retryCount]);
 
-  // Build SVG chart path from monthly data
-  const buildChartPath = (data: { revenue: number; expenses: number }[], key: 'revenue' | 'expenses') => {
-    if (!data.length) return '';
-    const maxVal = Math.max(...data.map(d => Math.max(d.revenue, d.expenses)), 1);
-    const w = 600;
-    const h = 180;
-    const points = data.map((d, i) => {
-      const x = (i / (data.length - 1)) * w;
-      const y = h - (d[key] / maxVal) * (h - 20);
-      return `${x},${y}`;
-    });
-    return `M ${points.join(' L ')}`;
-  };
+  const income = Number(stats?.total_collections || 0);
+  const expenses = Number(stats?.total_expenses || 0);
+  const cashReturn = Number(stats?.canteen_cash_return || 0);
+  const onBank = Number(stats?.canteen_cash_on_bank || 0);
+  const coconutIncome = Number(stats?.total_coconut_collections || 0);
+  const coconutExpenses = Number(stats?.total_coconut_expenses || 0);
+  const coconutReturn = Number(stats?.coconut_cash_return || 0);
+  const coconutOnBank = Number(stats?.coconut_cash_on_bank || 0);
 
-  const buildAreaPath = (data: { revenue: number }[]) => {
-    if (!data.length) return '';
-    const maxVal = Math.max(...data.map(d => d.revenue), 1);
-    const w = 600;
-    const h = 180;
-    const pts = data.map((d, i) => {
-      const x = (i / (data.length - 1)) * w;
-      const y = h - (d.revenue / maxVal) * (h - 20);
-      return `${x},${y}`;
-    });
-    return `M ${pts[0]} ${pts.slice(1).map(p => `L ${p}`).join(' ')} L 600,${h} L 0,${h} Z`;
-  };
+  const openTab = (tab: string) => () => navigate('/collections', { state: { tab } });
+  // Without figures to show, placeholders are more honest than zeros
+  const noFigures = loading || !stats;
+  const chartYear = schoolYear.split('-')[0];
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex font-sans">
@@ -84,13 +73,13 @@ export default function Dashboard() {
       <div className="flex-1 flex flex-col overflow-y-auto max-h-screen">
         <Header />
 
-        <main className="flex-1 p-8 space-y-6">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 space-y-6">
 
           {/* Dashboard Head */}
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-955 tracking-tight leading-none">Financial Dashboard</h1>
-              <p className="text-xs text-gray-500 mt-1">Overview of Lumbia Central School fiscal status.</p>
+              <h1 className="text-2xl font-bold text-gray-900 tracking-tight leading-tight">Dashboard</h1>
+              <p className="text-sm text-gray-600 mt-1">Lumbia Central School's canteen and coconut funds.</p>
             </div>
             <div className="relative" ref={monthPickerRef}>
               <button
@@ -106,13 +95,13 @@ export default function Dashboard() {
                 <ChevronDown className="h-3 w-3" />
               </button>
               {showMonthPicker && (
-                <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 w-64">
+                <div className="fixed inset-x-4 top-1/3 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl z-30 p-4 sm:w-64">
                   <div className="flex justify-between items-center mb-3">
                     <span className="text-xs font-bold text-gray-700">Select Month</span>
                     {filterMonth && (
                       <button
                         onClick={() => { setFilterMonth(''); setShowMonthPicker(false); }}
-                        className="text-[10px] text-red-500 hover:text-red-700 font-semibold"
+                        className="text-xs text-red-500 hover:text-red-700 font-semibold"
                       >Clear</button>
                     )}
                   </div>
@@ -143,290 +132,44 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Cards Grid */}
-          {/* Canteen Section */}
-          <div className="space-y-3 mt-2">
-            <div className="flex items-center gap-3">
-              <h3 className="text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1.5 rounded-full uppercase tracking-widest whitespace-nowrap border border-emerald-200/60 shadow-sm">Canteen</h3>
-              <div className="flex-1 h-px bg-emerald-200/50"></div>
-            </div>
-            <div className="space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Total Income */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'income' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-emerald-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#006B4D] active:bg-[#00523b] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Total Income - CANTEEN{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.total_collections ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Total Expenses */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'expenses' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-emerald-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#006B4D] active:bg-[#00523b] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Total Expenses - CANTEEN{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.total_expenses ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Total Balance */}
-                <div className="bg-white p-5 min-h-[120px] rounded-xl border border-emerald-200/80 shadow-sm flex flex-col justify-between group hover:bg-[#006B4D] transition-colors">
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Total Balance - CANTEEN{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency((Number(stats?.total_collections || 0) - Number(stats?.total_expenses || 0)) + Number(stats?.canteen_cash_return || 0))}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Cash on Bank */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'cash-on-bank' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-emerald-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#006B4D] active:bg-[#00523b] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Cash on Bank - CANTEEN{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.canteen_cash_on_bank ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Cash Return */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'cash-return' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-emerald-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#006B4D] active:bg-[#00523b] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Cash Return - CANTEEN{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.canteen_cash_return ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Cash on Hand */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'cash-on-bank' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-emerald-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#006B4D] active:bg-[#00523b] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Cash on Hand - CANTEEN{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency((Number(stats?.total_collections || 0) - Number(stats?.total_expenses || 0) + Number(stats?.canteen_cash_return || 0)) - Number(stats?.canteen_cash_on_bank || 0))}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <FundPanel
+              name="Canteen"
+              headerClass="bg-[#006B4D] hover:bg-[#00523b]"
+              loading={noFigures}
+              format={formatCurrency}
+              onHand={{ label: 'Cash on hand', value: income - expenses + cashReturn - onBank, onOpen: openTab('cash-on-bank') }}
+              figures={[
+                { label: 'Total income', value: income, onOpen: openTab('income') },
+                { label: 'Total expenses', value: expenses, onOpen: openTab('expenses') },
+                { label: 'Cash return', value: cashReturn, onOpen: openTab('cash-return') },
+                { label: 'Total balance', value: income - expenses + cashReturn },
+                { label: 'Cash on bank', value: onBank, onOpen: openTab('cash-on-bank') },
+              ]}
+            />
+            <FundPanel
+              name="Coconut"
+              headerClass="bg-[#9a3412] hover:bg-[#7c2d12]"
+              loading={noFigures}
+              format={formatCurrency}
+              onHand={{ label: 'Cash on hand', value: coconutIncome - coconutExpenses + coconutReturn - coconutOnBank, onOpen: openTab('cash-on-bank') }}
+              figures={[
+                { label: 'Total income', value: coconutIncome, onOpen: openTab('income') },
+                { label: 'Total expenses', value: coconutExpenses, onOpen: openTab('expenses') },
+                { label: 'Total balance', value: coconutIncome - coconutExpenses },
+                { label: 'Cash return', value: coconutReturn, onOpen: openTab('cash-return') },
+                { label: 'Cash on bank', value: coconutOnBank, onOpen: openTab('cash-on-bank') },
+              ]}
+            />
           </div>
 
-          {/* Coconut Section */}
-          <div className="space-y-3 mt-6">
-            <div className="flex items-center gap-3">
-              <h3 className="text-xs font-bold text-orange-800 bg-orange-100 px-3 py-1.5 rounded-full uppercase tracking-widest whitespace-nowrap border border-orange-200/60 shadow-sm">Coconut</h3>
-              <div className="flex-1 h-px bg-orange-200/50"></div>
-            </div>
-            <div className="space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Total Income - COCONUT */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'income' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-orange-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#ea580c] active:bg-[#c2410c] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Total Income - COCONUT{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.total_coconut_collections ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Total Expenses - COCONUT */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'expenses' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-orange-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#ea580c] active:bg-[#c2410c] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Total Expenses - COCONUT{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.total_coconut_expenses ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Total Balance - COCONUT */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'balance' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-orange-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#ea580c] active:bg-[#c2410c] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Total Balance - COCONUT{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(Number(stats?.total_coconut_collections || 0) - Number(stats?.total_coconut_expenses || 0))}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* Cash on Bank - COCONUT */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'cash-on-bank' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-orange-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#ea580c] active:bg-[#c2410c] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Cash on Bank - COCONUT{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.coconut_cash_on_bank ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Cash Return - COCONUT */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'cash-return' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-orange-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#ea580c] active:bg-[#c2410c] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Cash Return - COCONUT{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency(stats?.coconut_cash_return ?? 0)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Cash on Hand - COCONUT */}
-                <div
-                  onClick={() => navigate('/collections', { state: { tab: 'cash-on-bank' } })}
-                  className="bg-white p-5 min-h-[120px] rounded-xl border border-orange-200/80 shadow-sm flex flex-col justify-between cursor-pointer group hover:bg-[#ea580c] active:bg-[#c2410c] transition-colors"
-                >
-                  <div className="flex flex-col justify-between h-full">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider group-hover:text-gray-300 transition-colors">
-                      Cash on Hand - COCONUT{filterMonth ? ` · ${new Date(filterMonth + '-01T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
-                    </span>
-                    <p className="text-2xl font-bold text-gray-900 tracking-tight mt-0.5 group-hover:text-white transition-colors">
-                      {loading ? '...' : formatCurrency((Number(stats?.total_coconut_collections || 0) - Number(stats?.total_coconut_expenses || 0) + Number(stats?.coconut_cash_return || 0)) - Number(stats?.coconut_cash_on_bank || 0))}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Financial Overview Graph */}
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 tracking-tight">Financial Overview</h3>
-                <p className="text-[10px] text-gray-500">Revenue & Expenses over time (Jan - Dec)</p>
-              </div>
-              <button className="flex items-center space-x-1 px-2.5 py-1 bg-gray-100 hover:bg-gray-150 text-gray-700 text-[10px] font-semibold rounded-lg border border-gray-200 transition-colors">
-                <span>{schoolYear}</span>
-              </button>
-            </div>
-
-            <div className="overflow-x-auto w-full pb-4">
-              <div className="min-w-[600px]">
-                <div className="relative flex-1 min-h-[220px] flex items-end">
-                  <svg className="w-full h-[180px]" viewBox="0 0 600 180" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4ade80" stopOpacity="0.25" />
-                        <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
-                      </linearGradient>
-                      <linearGradient id="expenseGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#f87171" stopOpacity="0.20" />
-                        <stop offset="100%" stopColor="#f87171" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-
-                    <line x1="0" y1="30" x2="600" y2="30" stroke="#f1f5f9" strokeWidth="1" />
-                    <line x1="0" y1="75" x2="600" y2="75" stroke="#f1f5f9" strokeWidth="1" />
-                    <line x1="0" y1="120" x2="600" y2="120" stroke="#f1f5f9" strokeWidth="1" />
-                    <line x1="0" y1="165" x2="600" y2="165" stroke="#f1f5f9" strokeWidth="1" />
-
-                    {stats?.monthly_chart && stats.monthly_chart.length > 1 && (
-                      <>
-                        {/* Revenue area + line */}
-                        <path d={buildAreaPath(stats.monthly_chart)} fill="url(#chartGradient)" />
-                        <path d={buildChartPath(stats.monthly_chart, 'revenue')} fill="none" stroke="#006B4D" strokeWidth="2.5" strokeLinecap="round" />
-                        {/* Expenses area + line */}
-                        <path
-                          d={(() => {
-                            const data = stats.monthly_chart;
-                            const maxVal = Math.max(...data.map(d => Math.max(d.revenue, d.expenses)), 1);
-                            const w = 600; const h = 180;
-                            const pts = data.map((d, i) => {
-                              const x = (i / (data.length - 1)) * w;
-                              const y = h - (d.expenses / maxVal) * (h - 20);
-                              return `${x},${y}`;
-                            });
-                            return `M ${pts[0]} ${pts.slice(1).map(p => `L ${p}`).join(' ')} L 600,${h} L 0,${h} Z`;
-                          })()}
-                          fill="url(#expenseGradient)"
-                        />
-                        <path d={buildChartPath(stats.monthly_chart, 'expenses')} fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeDasharray="5,3" />
-                      </>
-                    )}
-                  </svg>
-
-                  <div className="absolute bottom-[-15px] left-0 right-0 flex justify-between px-2 text-[9px] text-gray-400 font-semibold uppercase">
-                    {(stats?.monthly_chart ?? []).map(m => (
-                      <span key={m.month}>{m.month}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex space-x-5 mt-6 text-[10px] font-semibold text-gray-600 justify-start">
-              <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-3 rounded-full bg-[#006B4D]"></span>
-                <span>Revenue</span>
-              </div>
-              <div className="flex items-center space-x-1.5">
-                <span className="w-3 h-3 rounded-full bg-red-400"></span>
-                <span>Expenses</span>
-              </div>
-            </div>
-          </div>
-
-
-
+          <section className="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-sm">
+            <h2 className="text-base font-bold text-gray-900">Income and expenses by month</h2>
+            <p className="text-sm text-gray-600 mt-1 mb-5">January to December {chartYear}, canteen and coconut combined</p>
+            {stats
+              ? <MonthlyChart data={stats.monthly_chart} format={formatCurrency} />
+              : <div className={`h-56 rounded-lg bg-gray-100 ${loading ? 'animate-pulse' : ''}`} />}
+          </section>
         </main>
       </div>
     </div>

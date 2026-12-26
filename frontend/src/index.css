@@ -6,7 +6,7 @@
   --color-surface: #ffffff;
   --color-background: #f3f4f6; /* gray-100 */
   
-  --font-sans: "Inter", "system-ui", "sans-serif";
+  --font-sans: "Inter", system-ui, sans-serif;
 }
 
 @layer base {
@@ -16,5 +16,42 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :is(a, button, summary):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* The menu is dark green, so its focus outline has to be light */
+  aside :is(a, button):focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+/* Keeps a fixed table header lined up with the scrolling rows below it */
+.stable-gutter {
+  scrollbar-gutter: stable;
+}
+
+/* Phones zoom in on form fields with text smaller than 16px */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
   }
 }

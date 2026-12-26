@@ -45,7 +45,7 @@ const ConfirmModal = React.forwardRef<HTMLDivElement, ConfirmModalProps>(
             <button
               onClick={onClose}
               disabled={isProcessing}
-              className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
+              className="text-gray-500 hover:text-gray-600 transition-colors disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>
