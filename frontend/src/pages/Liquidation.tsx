@@ -620,23 +620,25 @@ export default function Liquidation() {
                   </button>
                 )}
 
-                {/* Add Month */}
-                <div className="flex items-center gap-2">
-                  <input
-                    type="month"
-                    value={newMonth}
-                    onChange={e => { setNewMonth(e.target.value); setErrorMsg(''); }}
-                    className="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#006B4D]"
-                  />
-                  <button
-                    onClick={handleAddMonth}
-                    disabled={!newMonth || adding}
-                    className="flex items-center whitespace-nowrap px-4 py-2 bg-[#006B4D] text-white text-sm font-bold rounded-lg hover:bg-[#005a40] disabled:opacity-50 shadow-sm transition-colors"
-                  >
-                    {adding ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
-                    Add Month
-                  </button>
-                </div>
+                {/* Add Month — hidden in public view mode */}
+                {!isViewMode && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="month"
+                      value={newMonth}
+                      onChange={e => { setNewMonth(e.target.value); setErrorMsg(''); }}
+                      className="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#006B4D]"
+                    />
+                    <button
+                      onClick={handleAddMonth}
+                      disabled={!newMonth || adding}
+                      className="flex items-center whitespace-nowrap px-4 py-2 bg-[#006B4D] text-white text-sm font-bold rounded-lg hover:bg-[#005a40] disabled:opacity-50 shadow-sm transition-colors"
+                    >
+                      {adding ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+                      Add Month
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -736,14 +738,16 @@ export default function Liquidation() {
                             )}
                           </td>
                           <td className="px-4 py-3">
-                            <button
-                              onClick={() => requestDelete(row.id, row.month)}
-                              disabled={deletingId === row.id}
-                              className="text-gray-300 hover:text-red-500 transition-colors"
-                              title="Delete row"
-                            >
-                              {deletingId === row.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                            </button>
+                            {!isViewMode && (
+                              <button
+                                onClick={() => requestDelete(row.id, row.month)}
+                                disabled={deletingId === row.id}
+                                className="text-gray-300 hover:text-red-500 transition-colors"
+                                title="Delete row"
+                              >
+                                {deletingId === row.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -795,14 +799,16 @@ export default function Liquidation() {
                         <span className="text-sm font-bold text-gray-900 uppercase tracking-wide">
                           {new Date(row.month + '-01').toLocaleDateString('en-US', { month: 'long' })}
                         </span>
-                        <button
-                          onClick={() => requestDelete(row.id, row.month)}
-                          disabled={deletingId === row.id}
-                          className="text-gray-300 hover:text-red-500 transition-colors"
-                          title="Delete row"
-                        >
-                          {deletingId === row.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                        </button>
+                        {!isViewMode && (
+                          <button
+                            onClick={() => requestDelete(row.id, row.month)}
+                            disabled={deletingId === row.id}
+                            className="text-gray-300 hover:text-red-500 transition-colors"
+                            title="Delete row"
+                          >
+                            {deletingId === row.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                          </button>
+                        )}
                       </div>
 
                       {/* Income / Expenses */}

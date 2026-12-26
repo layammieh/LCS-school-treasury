@@ -1,12 +1,35 @@
 /**
  * Base API client for communicating with the Django backend.
- * All requests automatically include the auth token from localStorage.
+ * Requests include the auth token from localStorage when someone is signed in.
  */
+
+import { trackLoading } from '../store/loadStatusStore';
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string) || '/api';
 
 // Long enough for the server to wake from sleep, which can take over a minute
 const REQUEST_TIMEOUT_MS = 120_000;
+
+// While the server wakes, its host turns browser requests away at once instead
+// of holding them, so keep trying for longer than waking has been seen to take
+const RETRY_FOR_MS = 90_000;
+const RETRY_EVERY_MS = 4000;
+const NOT_READY_STATUSES = [429, 502, 503, 504];
+
+async function fetchWhenReady(url: string, options: RequestInit): Promise<Response> {
+  const giveUpAt = Date.now() + RETRY_FOR_MS;
+  for (;;) {
+    const canRetry = () => navigator.onLine && Date.now() + RETRY_EVERY_MS < giveUpAt;
+    try {
+      const response = await fetch(url, options);
+      if (!NOT_READY_STATUSES.includes(response.status) || !canRetry()) return response;
+    } catch (error) {
+      // fetch reports an unreachable server as a TypeError; a timeout is not one
+      if (!(error instanceof TypeError) || !canRetry()) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, RETRY_EVERY_MS));
+  }
+}
 
 function getToken(): string | null {
   return localStorage.getItem('auth_token');
@@ -29,21 +52,22 @@ async function request<T>(
     headers['Authorization'] = `Token ${token}`;
   }
 
-  // Only loading data and logging in time out. Saves are left alone, because a
-  // save that timed out may still have gone through.
-  const canTimeOut = !options.method || options.method === 'GET' || path === '/auth/login/';
+  // Only loading data and logging in time out or retry. Saves are left alone,
+  // because a save that seemed to fail may still have gone through.
+  const isSafeToRepeat = !options.method || options.method === 'GET' || path === '/auth/login/';
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    signal: canTimeOut ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined,
-    ...options,
-    headers,
-  });
+  const url = `${BASE_URL}${path}`;
+  const send = () => isSafeToRepeat
+    ? fetchWhenReady(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...options, headers })
+    : fetch(url, { ...options, headers });
+  const isLoadingData = !options.method || options.method === 'GET';
+  const response = await (isLoadingData ? trackLoading(send) : send());
 
   if (!response.ok) {
-    if (response.status === 401 && !path.includes('/auth/login')) {
+    // Without a token there is no session to end, and reloading would repeat forever
+    if (response.status === 401 && token && !path.includes('/auth/login')) {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
-      localStorage.removeItem('view_mode');
       window.location.href = '/';
       return Promise.reject(new Error('Session expired. Please log in again.'));
     }
@@ -91,7 +115,7 @@ export const profileApi = {
     ),
 
   changePassword: (data: any) =>
-    request<{ detail: string }>('/auth/change-password/', { method: 'POST', body: JSON.stringify(data) })
+    request<{ detail: string; token: string }>('/auth/change-password/', { method: 'POST', body: JSON.stringify(data) })
 };
 
 // ---------------------------------------------------------------------------
@@ -304,10 +328,9 @@ export interface RevenueRecipient {
 }
 
 export const revenueRecipientsApi = {
-  list: (params?: { schoolYear?: string; user_id?: number }) => {
+  list: (params?: { schoolYear?: string }) => {
     const qs = new URLSearchParams();
     if (params?.schoolYear) qs.set('school_year', params.schoolYear);
-    if (params?.user_id) qs.set('user_id', String(params.user_id));
     return request<PaginatedResponse<RevenueRecipient>>(`/revenue-recipients/?${qs}`);
   },
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLoadStatusStore } from '../store/loadStatusStore';
 
 const SLOW_AFTER_MS = 5000;
 
@@ -39,6 +40,36 @@ export function LoadErrorScreen({ message, onRetry }: { message: string; onRetry
           Retry
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Notice shown over a page while its data is slow to arrive or failed to load. */
+export function DataLoadNotice({ showFailure }: { showFailure: boolean }) {
+  const isSlow = useLoadStatusStore(state => state.slowCount > 0);
+  const hasFailed = useLoadStatusStore(state => state.hasFailed) && showFailure;
+
+  if (!isSlow && !hasFailed) return null;
+
+  return (
+    <div
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-max max-w-[calc(100vw-2rem)] bg-white border border-gray-200 shadow-lg rounded-lg px-4 py-3 flex items-center gap-3 text-xs font-semibold text-gray-700"
+      role={hasFailed ? 'alert' : 'status'}
+    >
+      {hasFailed ? (
+        <>
+          <span>Some records could not be loaded, so figures here may be missing.</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="shrink-0 bg-[#006B4D] hover:bg-[#00583F] text-white px-3 py-1.5 rounded-md cursor-pointer"
+          >
+            Retry
+          </button>
+        </>
+      ) : (
+        <span>The server is starting up. This can take about a minute.</span>
+      )}
     </div>
   );
 }
