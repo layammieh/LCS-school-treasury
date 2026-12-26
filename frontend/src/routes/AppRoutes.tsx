@@ -1,8 +1,10 @@
-import React, { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { LoadErrorScreen, LoadingScreen } from '../components/LoadStatus';
+import { Suspense, lazy, useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { DataLoadNotice, LoadingScreen } from '../components/LoadStatus';
 import PageErrorBoundary from '../components/PageErrorBoundary';
 import { useAuthStore } from '../store/authStore';
+import { useLoadStatusStore } from '../store/loadStatusStore';
 
 // Each page is downloaded only when it is first opened
 const Login = lazy(() => import('../pages/Login'));
@@ -15,30 +17,22 @@ const Revenue = lazy(() => import('../pages/Revenue'));
 const Liquidation = lazy(() => import('../pages/Liquidation'));
 const Settings = lazy(() => import('../pages/Settings'));
 
-// Pages are accessible in view mode or when authenticated.
-// If neither, auto-login as viewer first.
-const AppRoute = ({ children }: { children: React.ReactNode }) => {
-  const isAuthenticated = useAuthStore(state => state.isAuthenticated);
-  const isViewMode = useAuthStore(state => state.isViewMode);
-  const loginAsViewer = useAuthStore(state => state.loginAsViewer);
-  const viewerError = useAuthStore(state => state.viewerError);
+// Anyone can view these pages. Signing in is only needed to change records.
+const AppRoute = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
 
+  // A failure belongs to the page it happened on
   useEffect(() => {
-    if (!isAuthenticated && !isViewMode) {
-      loginAsViewer();
-    }
-  }, [isAuthenticated, isViewMode, loginAsViewer]);
+    return () => useLoadStatusStore.setState({ hasFailed: false });
+  }, [pathname]);
 
-  // Show pages as long as we have some form of access
-  if (isAuthenticated || isViewMode) {
-    return <>{children}</>;
-  }
-
-  if (viewerError) {
-    return <LoadErrorScreen message={viewerError} onRetry={loginAsViewer} />;
-  }
-
-  return <LoadingScreen />;
+  return (
+    <>
+      {children}
+      {/* The Dashboard shows its own error */}
+      <DataLoadNotice showFailure={pathname !== '/dashboard'} />
+    </>
+  );
 };
 
 export default function AppRoutes() {
@@ -61,7 +55,9 @@ export default function AppRoutes() {
           <Route path="/calendar" element={<AppRoute><Calendar /></AppRoute>} />
           <Route path="/revenue" element={<AppRoute><Revenue /></AppRoute>} />
           <Route path="/liquidation" element={<AppRoute><Liquidation /></AppRoute>} />
-          <Route path="/settings" element={<AppRoute><Settings /></AppRoute>} />
+          <Route path="/settings" element={
+            isAuthenticated ? <AppRoute><Settings /></AppRoute> : <Navigate to="/dashboard" replace />
+          } />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

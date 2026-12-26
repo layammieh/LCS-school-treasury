@@ -1,14 +1,32 @@
 from decimal import Decimal
 from django.db.models import Sum, Count, Q
+from django.conf import settings
 from django.contrib.auth import authenticate
 from rest_framework import viewsets, status
 from rest_framework.decorators import api_view, permission_classes, action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.exceptions import NotFound
+from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 
 from .models import Consignee, Transaction, Expense, RevenueRecipient, Liquidation, CashOnBank, CashReturn
 from .serializers import ConsigneeSerializer, TransactionSerializer, ExpenseSerializer, RevenueRecipientSerializer, LiquidationSerializer, CashOnBankSerializer, CashReturnSerializer
+
+
+def records_owner(request):
+    """
+    The user whose records this request may read: the signed-in user, or the
+    treasurer when nobody is signed in (public view, which is read-only).
+    """
+    if request.user.is_authenticated:
+        return request.user
+
+    from django.contrib.auth.models import User
+    owner = User.objects.filter(email=settings.PUBLIC_RECORDS_EMAIL).first()
+    if owner is None:
+        # Never fall through to user=None, which would match unowned records
+        raise NotFound('Public records are not available.')
+    return owner
 
 
 # ---------------------------------------------------------------------------
@@ -192,7 +210,11 @@ def change_password_view(request):
 
     user.set_password(new_password)
     user.save()
-    return Response({'detail': 'Password updated successfully.'})
+
+    # Replace the token so that every other device is signed out
+    Token.objects.filter(user=user).delete()
+    token = Token.objects.create(user=user)
+    return Response({'detail': 'Password updated successfully.', 'token': token.key})
 
 
 # ---------------------------------------------------------------------------
@@ -200,7 +222,7 @@ def change_password_view(request):
 # ---------------------------------------------------------------------------
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticatedOrReadOnly])
 def dashboard_stats(request):
     import calendar
     from datetime import timedelta
@@ -221,7 +243,7 @@ def dashboard_stats(request):
             in_month = Q(date__year=parts[0], date__month=parts[1])
     in_canteen = Q(canteen=canteen) if canteen else Q()
 
-    owned = {'user': request.user, 'school_year': school_year}
+    owned = {'user': records_owner(request), 'school_year': school_year}
     transactions = Transaction.objects.filter(**owned)
     collections = transactions.filter(transaction_type='collection')
     expenses = Expense.objects.filter(**owned)
@@ -320,10 +342,10 @@ def dashboard_stats(request):
 class ConsigneeViewSet(viewsets.ModelViewSet):
     queryset = Consignee.objects.all()
     serializer_class = ConsigneeSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset().filter(user=self.request.user)
+        qs = super().get_queryset().filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -365,10 +387,10 @@ class ConsigneeViewSet(viewsets.ModelViewSet):
 class TransactionViewSet(viewsets.ModelViewSet):
     queryset = Transaction.objects.all()
     serializer_class = TransactionSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset().filter(user=self.request.user)
+        qs = super().get_queryset().filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -464,7 +486,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='summary')
     def summary(self, request):
-        qs = Transaction.objects.filter(transaction_type='collection', user=request.user)
+        qs = Transaction.objects.filter(transaction_type='collection', user=records_owner(request))
         school_year = request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -521,7 +543,7 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='ledger-summary')
     def ledger_summary(self, request):
-        qs = Transaction.objects.filter(transaction_type='ledger', user=request.user)
+        qs = Transaction.objects.filter(transaction_type='ledger', user=records_owner(request))
         school_year = request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -551,10 +573,10 @@ class TransactionViewSet(viewsets.ModelViewSet):
 class ExpenseViewSet(viewsets.ModelViewSet):
     queryset = Expense.objects.all()
     serializer_class = ExpenseSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset().filter(user=self.request.user)
+        qs = super().get_queryset().filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -587,7 +609,7 @@ class ExpenseViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='expense-summary')
     def expense_summary(self, request):
-        qs = Expense.objects.filter(user=request.user)
+        qs = Expense.objects.filter(user=records_owner(request))
         school_year = request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -630,28 +652,11 @@ class ExpenseViewSet(viewsets.ModelViewSet):
 class RevenueRecipientViewSet(viewsets.ModelViewSet):
     queryset = RevenueRecipient.objects.all()
     serializer_class = RevenueRecipientSerializer
-
-    def get_permissions(self):
-        # Allow unauthenticated (public/view-mode) users to read recipients
-        if self.action in ('list', 'retrieve'):
-            return [AllowAny()]
-        return [IsAuthenticated()]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = super().get_queryset()
+        qs = super().get_queryset().filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
-        user_id = self.request.query_params.get('user_id')
-        
-        # Public view allows querying by user_id
-        if user_id:
-            qs = qs.filter(user_id=user_id)
-        elif self.request.user and getattr(self.request.user, 'email', '') == 'amelitalayam@gmail.com':
-            pass # Viewer sees all recipients (filtered by school year later)
-        elif self.request.user and self.request.user.is_authenticated:
-            qs = qs.filter(user=self.request.user)
-        else:
-            return qs.none()
-            
         if school_year:
             qs = qs.filter(school_year=school_year)
         return qs
@@ -686,10 +691,10 @@ def fix_db(request):
 
 class LiquidationViewSet(viewsets.ModelViewSet):
     serializer_class = LiquidationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = Liquidation.objects.filter(user=self.request.user)
+        qs = Liquidation.objects.filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -710,10 +715,10 @@ class LiquidationViewSet(viewsets.ModelViewSet):
 
 class CashOnBankViewSet(viewsets.ModelViewSet):
     serializer_class = CashOnBankSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = CashOnBank.objects.filter(user=self.request.user)
+        qs = CashOnBank.objects.filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)
@@ -741,10 +746,10 @@ class CashOnBankViewSet(viewsets.ModelViewSet):
 
 class CashReturnViewSet(viewsets.ModelViewSet):
     serializer_class = CashReturnSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        qs = CashReturn.objects.filter(user=self.request.user)
+        qs = CashReturn.objects.filter(user=records_owner(self.request))
         school_year = self.request.query_params.get('school_year')
         if school_year:
             qs = qs.filter(school_year=school_year)

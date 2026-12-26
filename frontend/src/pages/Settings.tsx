@@ -76,10 +76,12 @@ export default function Settings() {
     }
     setSavingPassword(true);
     try {
-      await profileApi.changePassword({
+      const { token } = await profileApi.changePassword({
         new_password: newPassword,
         confirm_password: confirmPassword
       });
+      // Every other device is signed out; this one continues with the new token
+      if (token) localStorage.setItem('auth_token', token);
       alert('Password updated successfully!');
       setNewPassword('');
       setConfirmPassword('');

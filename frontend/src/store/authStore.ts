@@ -12,23 +12,27 @@ interface UserInfo {
 interface AuthState {
   isAuthenticated: boolean;
   isViewMode: boolean;
-  viewerError: string | null;
   user: UserInfo | null;
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string, fullName: string) => Promise<void>;
   logout: () => Promise<void>;
-  restore: () => void;
   updateUser: (data: Partial<UserInfo>) => void;
-  loginAsViewer: () => Promise<void>;
 }
 
-const VIEWER_EMAIL = 'amelitalayam@gmail.com';
-const VIEWER_PASS = 'ilovemyfamily20';
+// Older versions of the site signed visitors in to a shared account. Drop that
+// session, because viewing no longer needs one.
+if (localStorage.getItem('view_mode') === 'true') {
+  localStorage.removeItem('auth_token');
+  localStorage.removeItem('auth_user');
+}
+localStorage.removeItem('view_mode');
+
+// Anyone without a session is in view mode, which the server keeps read-only
+const hasSession = !!localStorage.getItem('auth_token');
 
 export const useAuthStore = create<AuthState>((set) => ({
-  isAuthenticated: !!localStorage.getItem('auth_token') && localStorage.getItem('view_mode') !== 'true',
-  isViewMode: localStorage.getItem('view_mode') === 'true',
-  viewerError: null,
+  isAuthenticated: hasSession,
+  isViewMode: !hasSession,
   user: (() => {
     const stored = localStorage.getItem('auth_user');
     return stored ? JSON.parse(stored) : null;
@@ -45,7 +49,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     };
     localStorage.setItem('auth_token', data.token);
     localStorage.setItem('auth_user', JSON.stringify(userInfo));
-    localStorage.removeItem('view_mode');
     set({ isAuthenticated: true, isViewMode: false, user: userInfo });
   },
 
@@ -60,7 +63,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     };
     localStorage.setItem('auth_token', data.token);
     localStorage.setItem('auth_user', JSON.stringify(userInfo));
-    localStorage.removeItem('view_mode');
     set({ isAuthenticated: true, isViewMode: false, user: userInfo });
   },
 
@@ -72,21 +74,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
-    localStorage.removeItem('view_mode');
-    set({ isAuthenticated: false, isViewMode: false, user: null });
-  },
-
-  restore: () => {
-    const token = localStorage.getItem('auth_token');
-    const stored = localStorage.getItem('auth_user');
-    const viewMode = localStorage.getItem('view_mode') === 'true';
-    if (token && stored) {
-      set({
-        isAuthenticated: !viewMode,
-        isViewMode: viewMode,
-        user: JSON.parse(stored),
-      });
-    }
+    set({ isAuthenticated: false, isViewMode: true, user: null });
   },
 
   updateUser: (data: Partial<UserInfo>) => {
@@ -96,31 +84,5 @@ export const useAuthStore = create<AuthState>((set) => ({
       localStorage.setItem('auth_user', JSON.stringify(updatedUser));
       return { user: updatedUser };
     });
-  },
-
-  loginAsViewer: async () => {
-    set({ viewerError: null });
-    try {
-      const data = await authApi.login(VIEWER_EMAIL, VIEWER_PASS);
-      localStorage.setItem('auth_token', data.token);
-      localStorage.setItem('auth_user', JSON.stringify({
-        username: data.username,
-        full_name: data.full_name,
-        email: data.email,
-      }));
-      localStorage.setItem('view_mode', 'true');
-      set({
-        isAuthenticated: false,
-        isViewMode: true,
-        user: {
-          username: data.username,
-          full_name: data.full_name,
-          email: data.email,
-        },
-      });
-    } catch (e) {
-      console.error('Viewer auto-login failed:', e);
-      set({ viewerError: 'The server is not responding right now. Please wait a moment, then try again.' });
-    }
   },
 }));

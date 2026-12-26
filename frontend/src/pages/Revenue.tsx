@@ -25,7 +25,6 @@ import { useAuthStore } from '../store/authStore';
 export default function Revenue() {
   const schoolYear = useSchoolYearStore(state => state.schoolYear);
   const isViewMode = useAuthStore(state => state.isViewMode);
-  const authUser = useAuthStore(state => state.user);
 
   const [canteenIncome, setCanteenIncome] = useState(0);
   const [recipients, setRecipients] = useState<RevenueRecipient[]>([]);
@@ -63,13 +62,7 @@ export default function Revenue() {
   // Load recipients from the database
   function loadRecipients() {
     setLoadingRecipients(true);
-    const params: { schoolYear?: string; user_id?: number } = { schoolYear };
-    // In view mode, we need the user_id to load public recipients.
-    // authUser may carry an id if the public page was reached with a user context.
-    if (isViewMode && (authUser as any)?.id) {
-      params.user_id = (authUser as any).id;
-    }
-    revenueRecipientsApi.list(params)
+    revenueRecipientsApi.list({ schoolYear })
       .then(res => setRecipients(res.results))
       .catch(console.error)
       .finally(() => setLoadingRecipients(false));
