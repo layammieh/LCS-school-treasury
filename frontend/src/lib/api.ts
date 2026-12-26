@@ -5,6 +5,9 @@
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string) || '/api';
 
+// Long enough for the server to wake from sleep, which can take over a minute
+const REQUEST_TIMEOUT_MS = 120_000;
+
 function getToken(): string | null {
   return localStorage.getItem('auth_token');
 }
@@ -26,7 +29,12 @@ async function request<T>(
     headers['Authorization'] = `Token ${token}`;
   }
 
+  // Only loading data and logging in time out. Saves are left alone, because a
+  // save that timed out may still have gone through.
+  const canTimeOut = !options.method || options.method === 'GET' || path === '/auth/login/';
+
   const response = await fetch(`${BASE_URL}${path}`, {
+    signal: canTimeOut ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined,
     ...options,
     headers,
   });

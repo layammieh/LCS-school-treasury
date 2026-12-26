@@ -6,8 +6,7 @@ import Header from '../components/Header';
 import { liquidationApi } from '../lib/api';
 import type { Liquidation as LiquidationType } from '../lib/api';
 import { Plus, Loader2, Download, Trash2, X } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { loadPdfTools } from '../lib/pdfTools';
 import depedLogo from '../assets/deped_logo.png';
 import lumbiaLogo from '../assets/lumbia_logo.png';
 import { DeleteModal } from '../components/DeleteModal';
@@ -294,6 +293,7 @@ function LiquidationPDFExport({ isOpen, onClose, data, schoolYear }: Liquidation
         try {
           if (!pdfRef.current) throw new Error('PDF template ref not found');
 
+          const { jsPDF, html2canvas } = await loadPdfTools();
           const canvas = await html2canvas(pdfRef.current, {
             scale: 2,
             useCORS: true,

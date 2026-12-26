@@ -202,45 +202,66 @@ def change_password_view(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def dashboard_stats(request):
+    import calendar
+    from datetime import timedelta
+    from django.utils import timezone
+
     school_year = request.query_params.get('school_year', '2026-2027')
     canteen = request.query_params.get('canteen')
     month_filter = request.query_params.get('month')  # e.g. "2026-06"
 
-    collections = Transaction.objects.filter(transaction_type='collection', user=request.user, school_year=school_year)
-    if canteen:
-        collections = collections.filter(canteen=canteen)
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            collections = collections.filter(date__year=parts[0], date__month=parts[1])
-
-    from django.utils import timezone
-    from datetime import timedelta
-    import calendar
-
+    zero = Decimal('0')
     one_week_ago = timezone.now().date() - timedelta(days=7)
 
-    total_collected = collections.filter(status='paid').exclude(category__icontains='coconut').aggregate(
-        total=Sum('amount')
-    )['total'] or Decimal('0')
-
-    outstanding = collections.filter(
-        status__in=['unpaid', 'pending', 'partial'],
-        date__gt=one_week_ago
-    ).aggregate(
-        total=Sum('amount')
-    )['total'] or Decimal('0')
-
-    expenses_qs = Expense.objects.filter(user=request.user, school_year=school_year)
+    # Filters shared by several figures; an empty Q() matches everything
+    in_month = Q()
     if month_filter:
         parts = month_filter.split('-')
         if len(parts) == 2:
-            expenses_qs = expenses_qs.filter(date__year=parts[0], date__month=parts[1])
-    total_expenses = expenses_qs.exclude(name__icontains='coconut').aggregate(total=Sum('amount'))['total'] or Decimal('0')
+            in_month = Q(date__year=parts[0], date__month=parts[1])
+    in_canteen = Q(canteen=canteen) if canteen else Q()
 
-    available_balance = total_collected - total_expenses
+    owned = {'user': request.user, 'school_year': school_year}
+    transactions = Transaction.objects.filter(**owned)
+    collections = transactions.filter(transaction_type='collection')
+    expenses = Expense.objects.filter(**owned)
 
-    # Monthly chart data (12 months of the school year, Jan to Dec)
+    is_paid = Q(status='paid')
+    coconut_category = Q(category__icontains='coconut')
+    coconut_name = Q(name__icontains='coconut')
+
+    # Each group of totals is computed in a single query, because every extra
+    # query costs a network round trip to the database.
+    income = collections.filter(in_month).aggregate(
+        collected=Sum('amount', filter=in_canteen & is_paid & ~coconut_category),
+        outstanding=Sum('amount', filter=in_canteen & Q(
+            status__in=['unpaid', 'pending', 'partial'],
+            date__gt=one_week_ago,
+        )),
+        # Coconut income is not tied to a canteen
+        coconut=Sum('amount', filter=is_paid & coconut_category),
+    )
+    spent = expenses.filter(in_month).aggregate(
+        canteen=Sum('amount', filter=~coconut_name),
+        coconut=Sum('amount', filter=coconut_name),
+    )
+    canteen_type = Q(type='Canteen')
+    coconut_type = Q(type='Coconut')
+    cash_return = CashReturn.objects.filter(in_month, **owned).aggregate(
+        canteen=Sum('amount', filter=canteen_type),
+        coconut=Sum('amount', filter=coconut_type),
+    )
+    cash_on_bank = CashOnBank.objects.filter(in_month, **owned).aggregate(
+        canteen=Sum('amount', filter=canteen_type),
+        coconut=Sum('amount', filter=coconut_type),
+    )
+
+    total_collected = income['collected'] or zero
+    total_expenses = spent['canteen'] or zero
+    total_coconut_collections = income['coconut'] or zero
+    total_coconut_expenses = spent['coconut'] or zero
+
+    # Monthly chart data (Jan to Dec of the school year's first year)
     start_year = 2026
     try:
         parts = school_year.split('-')
@@ -249,131 +270,46 @@ def dashboard_stats(request):
     except Exception:
         pass
 
-    months_data = []
-    for month in range(1, 13):
-        year = start_year
-        month_label = calendar.month_abbr[month]
-
-        month_revenue_qs = Transaction.objects.filter(
-            transaction_type='ledger',
-            credit__isnull=False,
-            date__year=year,
-            date__month=month,
-            user=request.user,
-            school_year=school_year,
+    # order_by() clears the default ordering, which would break the grouping
+    revenue_by_month = {
+        row['date__month']: (row['ledger'] or zero) + (row['collected'] or zero)
+        for row in transactions.filter(in_canteen, date__year=start_year)
+        .order_by().values('date__month').annotate(
+            ledger=Sum('credit', filter=Q(transaction_type='ledger')),
+            collected=Sum('amount', filter=Q(transaction_type='collection') & is_paid),
         )
-        if canteen:
-            month_revenue_qs = month_revenue_qs.filter(canteen=canteen)
-        month_revenue = month_revenue_qs.aggregate(total=Sum('credit'))['total'] or Decimal('0')
-
-        month_collections_qs = Transaction.objects.filter(
-            transaction_type='collection',
-            status='paid',
-            date__year=year,
-            date__month=month,
-            user=request.user,
-            school_year=school_year,
-        )
-        if canteen:
-            month_collections_qs = month_collections_qs.filter(canteen=canteen)
-        month_collections = month_collections_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
-        month_expenses_qs = Expense.objects.filter(
-            date__year=year,
-            date__month=month,
-            user=request.user,
-            school_year=school_year,
-        )
-        month_expenses = month_expenses_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
-        months_data.append({
-            'month': month_label,
-            'revenue': float(month_revenue + month_collections),
-            'expenses': float(month_expenses),
-        })
+    }
+    expenses_by_month = {
+        row['date__month']: row['total'] or zero
+        for row in expenses.filter(date__year=start_year)
+        .order_by().values('date__month').annotate(total=Sum('amount'))
+    }
+    months_data = [
+        {
+            'month': calendar.month_abbr[month],
+            'revenue': float(revenue_by_month.get(month, zero)),
+            'expenses': float(expenses_by_month.get(month, zero)),
+        }
+        for month in range(1, 13)
+    ]
 
     # Recent transactions (last 5)
-    recent_txns_qs = Transaction.objects.filter(
-        transaction_type='collection',
-        user=request.user,
-        school_year=school_year
-    )
-    if canteen:
-        recent_txns_qs = recent_txns_qs.filter(canteen=canteen)
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            recent_txns_qs = recent_txns_qs.filter(date__year=parts[0], date__month=parts[1])
-    recent_txns = recent_txns_qs.order_by('-date', '-created_at')[:5]
-    recent_data = TransactionSerializer(recent_txns, many=True).data
-
-    coconut_collections = Transaction.objects.filter(transaction_type='collection', user=request.user, school_year=school_year, category__icontains='coconut')
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            coconut_collections = coconut_collections.filter(date__year=parts[0], date__month=parts[1])
-            
-    total_coconut_collections = coconut_collections.filter(status='paid').aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
-    coconut_expenses_qs = Expense.objects.filter(user=request.user, school_year=school_year, name__icontains='coconut')
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            coconut_expenses_qs = coconut_expenses_qs.filter(date__year=parts[0], date__month=parts[1])
-    total_coconut_expenses = coconut_expenses_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-    
-    coconut_balance = total_coconut_collections - total_coconut_expenses
-
-    canteen_cash_return_qs = CashReturn.objects.filter(
-        user=request.user, school_year=school_year, type='Canteen'
-    )
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            canteen_cash_return_qs = canteen_cash_return_qs.filter(date__year=parts[0], date__month=parts[1])
-    canteen_cash_return = canteen_cash_return_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
-    coconut_cash_return_qs = CashReturn.objects.filter(
-        user=request.user, school_year=school_year, type='Coconut'
-    )
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            coconut_cash_return_qs = coconut_cash_return_qs.filter(date__year=parts[0], date__month=parts[1])
-    coconut_cash_return = coconut_cash_return_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
-    canteen_cash_on_bank_qs = CashOnBank.objects.filter(
-        user=request.user, school_year=school_year, type='Canteen'
-    )
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            canteen_cash_on_bank_qs = canteen_cash_on_bank_qs.filter(date__year=parts[0], date__month=parts[1])
-    canteen_cash_on_bank = canteen_cash_on_bank_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
-
-    coconut_cash_on_bank_qs = CashOnBank.objects.filter(
-        user=request.user, school_year=school_year, type='Coconut'
-    )
-    if month_filter:
-        parts = month_filter.split('-')
-        if len(parts) == 2:
-            coconut_cash_on_bank_qs = coconut_cash_on_bank_qs.filter(date__year=parts[0], date__month=parts[1])
-    coconut_cash_on_bank = coconut_cash_on_bank_qs.aggregate(total=Sum('amount'))['total'] or Decimal('0')
+    recent_txns = collections.filter(in_month & in_canteen).order_by('-date', '-created_at')[:5]
 
     return Response({
         'total_collections': float(total_collected),
-        'outstanding_fees': float(outstanding),
+        'outstanding_fees': float(income['outstanding'] or zero),
         'total_expenses': float(total_expenses),
-        'available_balance': float(available_balance),
+        'available_balance': float(total_collected - total_expenses),
         'total_coconut_collections': float(total_coconut_collections),
         'total_coconut_expenses': float(total_coconut_expenses),
-        'coconut_balance': float(coconut_balance),
-        'canteen_cash_return': float(canteen_cash_return),
-        'coconut_cash_return': float(coconut_cash_return),
-        'canteen_cash_on_bank': float(canteen_cash_on_bank),
-        'coconut_cash_on_bank': float(coconut_cash_on_bank),
+        'coconut_balance': float(total_coconut_collections - total_coconut_expenses),
+        'canteen_cash_return': float(cash_return['canteen'] or zero),
+        'coconut_cash_return': float(cash_return['coconut'] or zero),
+        'canteen_cash_on_bank': float(cash_on_bank['canteen'] or zero),
+        'coconut_cash_on_bank': float(cash_on_bank['coconut'] or zero),
         'monthly_chart': months_data,
-        'recent_transactions': recent_data,
+        'recent_transactions': TransactionSerializer(recent_txns, many=True).data,
     })
 
 

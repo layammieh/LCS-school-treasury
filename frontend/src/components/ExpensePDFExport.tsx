@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
 import { X, Plus, Download, Loader2 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { loadPdfTools } from '../lib/pdfTools';
 import { expensesApi } from '../lib/api';
 import type { Expense } from '../lib/api';
 import depedLogo from '../assets/deped_logo.png';
@@ -328,6 +327,7 @@ export default function ExpensePDFExport({
         try {
           if (!pdfRef.current) throw new Error('PDF template ref not found');
 
+          const { jsPDF, html2canvas } = await loadPdfTools();
           const canvas = await html2canvas(pdfRef.current, {
             scale: 2,
             useCORS: true,

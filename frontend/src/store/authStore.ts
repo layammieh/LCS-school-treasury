@@ -12,6 +12,7 @@ interface UserInfo {
 interface AuthState {
   isAuthenticated: boolean;
   isViewMode: boolean;
+  viewerError: string | null;
   user: UserInfo | null;
   login: (username: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string, fullName: string) => Promise<void>;
@@ -27,6 +28,7 @@ const VIEWER_PASS = 'ilovemyfamily20';
 export const useAuthStore = create<AuthState>((set) => ({
   isAuthenticated: !!localStorage.getItem('auth_token') && localStorage.getItem('view_mode') !== 'true',
   isViewMode: localStorage.getItem('view_mode') === 'true',
+  viewerError: null,
   user: (() => {
     const stored = localStorage.getItem('auth_user');
     return stored ? JSON.parse(stored) : null;
@@ -97,6 +99,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   loginAsViewer: async () => {
+    set({ viewerError: null });
     try {
       const data = await authApi.login(VIEWER_EMAIL, VIEWER_PASS);
       localStorage.setItem('auth_token', data.token);
@@ -117,6 +120,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       });
     } catch (e) {
       console.error('Viewer auto-login failed:', e);
+      set({ viewerError: 'The server is not responding right now. Please wait a moment, then try again.' });
     }
   },
 }));
