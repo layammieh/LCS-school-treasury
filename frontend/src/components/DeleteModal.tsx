@@ -37,7 +37,7 @@ const DeleteModal = React.forwardRef<HTMLDivElement, DeleteModalProps>(
             <button
               onClick={onClose}
               disabled={isDeleting}
-              className="text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50"
+              className="text-gray-500 hover:text-gray-600 transition-colors disabled:opacity-50"
             >
               <X className="h-4 w-4" />
             </button>

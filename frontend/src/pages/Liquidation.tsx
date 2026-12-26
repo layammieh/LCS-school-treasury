@@ -377,7 +377,7 @@ function LiquidationPDFExport({ isOpen, onClose, data, schoolYear }: Liquidation
               Generates a School Canteen Liquidation Report (Monthly Summary).
             </p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-600 transition-colors">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -390,32 +390,32 @@ function LiquidationPDFExport({ isOpen, onClose, data, schoolYear }: Liquidation
             <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">Signatories</h3>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Prepared By (Name)</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Prepared By (Name)</label>
                 <input type="text" value={preparedBy} onChange={e => setPreparedBy(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Prepared By (Title)</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Prepared By (Title)</label>
                 <input type="text" value={preparedTitle} onChange={e => setPreparedTitle(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Approved By (Name)</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Approved By (Name)</label>
                 <input type="text" value={approvedBy} onChange={e => setApprovedBy(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Approved By (Title)</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Approved By (Title)</label>
                 <input type="text" value={approvedTitle} onChange={e => setApprovedTitle(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Authorized By (Name)</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Authorized By (Name)</label>
                 <input type="text" value={authorizedBy} onChange={e => setAuthorizedBy(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Authorized By (Title)</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Authorized By (Title)</label>
                 <input type="text" value={authorizedTitle} onChange={e => setAuthorizedTitle(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
@@ -429,22 +429,22 @@ function LiquidationPDFExport({ isOpen, onClose, data, schoolYear }: Liquidation
             <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">School Information</h3>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">School Name</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">School Name</label>
                 <input type="text" value={schoolName} onChange={e => setSchoolName(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-bold focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div className="col-span-2">
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">School Address</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">School Address</label>
                 <input type="text" value={schoolAddress} onChange={e => setSchoolAddress(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Contact Details</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">Contact Details</label>
                 <input type="text" value={schoolContact} onChange={e => setSchoolContact(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">School ID</label>
+                <label className="text-xs font-bold text-gray-500 uppercase block mb-1">School ID</label>
                 <input type="text" value={schoolId} onChange={e => setSchoolId(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500" />
               </div>
@@ -662,20 +662,20 @@ export default function Liquidation() {
                       <th className="px-4 py-3 font-semibold uppercase tracking-wider text-xs text-right whitespace-nowrap">Cash Deposit</th>
                       <th className="px-4 py-3 font-semibold uppercase tracking-wider text-xs text-right whitespace-nowrap">Cash Withdrawn</th>
                       <th className="px-4 py-3 font-semibold uppercase tracking-wider text-xs">Remarks</th>
-                      <th className="px-4 py-3 text-xs w-10" />
+                      {!isViewMode && <th className="px-4 py-3 text-xs w-10" />}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     {loading ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-10 text-center text-gray-400">
+                        <td colSpan={7} className="px-4 py-10 text-center text-gray-500">
                           <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#006B4D]" />
                           Loading…
                         </td>
                       </tr>
                     ) : displayData.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-10 text-center text-gray-400 text-sm">
+                        <td colSpan={7} className="px-4 py-10 text-center text-gray-500 text-sm">
                           {isViewMode ? (
                             <span>No records available in public view.</span>
                           ) : (
@@ -737,8 +737,8 @@ export default function Liquidation() {
                               />
                             )}
                           </td>
-                          <td className="px-4 py-3">
-                            {!isViewMode && (
+                          {!isViewMode && (
+                            <td className="px-4 py-3">
                               <button
                                 onClick={() => requestDelete(row.id, row.month)}
                                 disabled={deletingId === row.id}
@@ -747,8 +747,8 @@ export default function Liquidation() {
                               >
                                 {deletingId === row.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                               </button>
-                            )}
-                          </td>
+                            </td>
+                          )}
                         </tr>
                       ))
                     )}
@@ -775,12 +775,12 @@ export default function Liquidation() {
             {/* ── Mobile Cards (visible only on small screens, < sm) ── */}
             <div className="sm:hidden space-y-3">
               {loading ? (
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-10 text-center text-gray-400">
+                <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-10 text-center text-gray-500">
                   <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#006B4D]" />
                   Loading…
                 </div>
               ) : displayData.length === 0 ? (
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-10 text-center text-gray-400 text-sm">
+                <div className="bg-white rounded-xl border border-gray-200 shadow-sm px-4 py-10 text-center text-gray-500 text-sm">
                   {isViewMode ? (
                     <span>No records available in public view.</span>
                   ) : (
@@ -814,18 +814,18 @@ export default function Liquidation() {
                       {/* Income / Expenses */}
                       <div className="grid grid-cols-2 gap-2">
                         <div className="bg-green-50 rounded-lg p-2.5">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Income</p>
+                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-0.5">Income</p>
                           <p className="text-sm font-bold text-[#006B4D]">{fmt(row.income)}</p>
                         </div>
                         <div className="bg-red-50 rounded-lg p-2.5">
-                          <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Expenses</p>
+                          <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-0.5">Expenses</p>
                           <p className="text-sm font-bold text-red-600">{fmt(row.expenses)}</p>
                         </div>
                       </div>
 
                       {/* Cash Deposit */}
                       <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Cash Deposit</label>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Cash Deposit</label>
                         {isViewMode ? (
                           <div className="w-full text-right bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium">{fmt(row.cash_deposit)}</div>
                         ) : (
@@ -841,7 +841,7 @@ export default function Liquidation() {
 
                       {/* Cash Withdrawn */}
                       <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Cash Withdrawn</label>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Cash Withdrawn</label>
                         {isViewMode ? (
                           <div className="w-full text-right bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium">{fmt(row.cash_withdrawn)}</div>
                         ) : (
@@ -857,7 +857,7 @@ export default function Liquidation() {
 
                       {/* Remarks */}
                       <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Remarks</label>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wider block mb-1">Remarks</label>
                         {isViewMode ? (
                           <div className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 min-h-[38px]">{row.remarks || ''}</div>
                         ) : (
@@ -878,24 +878,24 @@ export default function Liquidation() {
                     <p className="text-xs font-bold uppercase tracking-wider text-white/70 mb-3">Summary Totals</p>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                       <div>
-                        <p className="text-[10px] text-white/60 uppercase tracking-wider">Total Income</p>
+                        <p className="text-xs text-white/60 uppercase tracking-wider">Total Income</p>
                         <p className="font-bold text-green-300">{fmt(totalIncome)}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-white/60 uppercase tracking-wider">Total Expenses</p>
+                        <p className="text-xs text-white/60 uppercase tracking-wider">Total Expenses</p>
                         <p className="font-bold text-red-300">{fmt(totalExpenses)}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-white/60 uppercase tracking-wider">Cash Deposit</p>
+                        <p className="text-xs text-white/60 uppercase tracking-wider">Cash Deposit</p>
                         <p className="font-bold">{totalDeposit > 0 ? fmt(totalDeposit) : '—'}</p>
                       </div>
                       <div>
-                        <p className="text-[10px] text-white/60 uppercase tracking-wider">Cash Withdrawn</p>
+                        <p className="text-xs text-white/60 uppercase tracking-wider">Cash Withdrawn</p>
                         <p className="font-bold">{totalWithdrawn > 0 ? fmt(totalWithdrawn) : '—'}</p>
                       </div>
                     </div>
                     <div className="border-t border-white/20 pt-2 mt-1">
-                      <p className="text-[10px] text-white/60 uppercase tracking-wider">Net Balance</p>
+                      <p className="text-xs text-white/60 uppercase tracking-wider">Net Balance</p>
                       <p className={`text-base font-bold ${netBalance >= 0 ? 'text-green-300' : 'text-red-300'}`}>{fmt(netBalance)}</p>
                     </div>
                   </div>
