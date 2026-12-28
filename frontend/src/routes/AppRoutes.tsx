@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { DataLoadNotice, LoadingScreen } from '../components/LoadStatus';
+import { DataLoadNotice, LoadingScreen, ServerAsleepNotice } from '../components/LoadStatus';
 import PageErrorBoundary from '../components/PageErrorBoundary';
 import { useAuthStore } from '../store/authStore';
 import { useLoadStatusStore } from '../store/loadStatusStore';
@@ -61,6 +61,7 @@ export default function AppRoutes() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <ServerAsleepNotice />
     </PageErrorBoundary>
   );
 }

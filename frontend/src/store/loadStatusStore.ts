@@ -2,14 +2,18 @@ import { create } from 'zustand';
 
 const SLOW_AFTER_MS = 5000;
 
+export const SERVER_ASLEEP_MESSAGE = 'The server is asleep. Press "Wake the server" to start it.';
+
 interface LoadStatusState {
   slowCount: number;
   hasFailed: boolean;
+  isAsleep: boolean;
 }
 
 export const useLoadStatusStore = create<LoadStatusState>(() => ({
   slowCount: 0,
   hasFailed: false,
+  isAsleep: false,
 }));
 
 /** Runs a data request, recording when it is slow or fails so the page can say so. */

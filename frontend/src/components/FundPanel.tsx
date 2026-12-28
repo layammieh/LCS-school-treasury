@@ -13,13 +13,15 @@ interface FundPanelProps {
   onHand: FundFigure;
   figures: FundFigure[];
   loading: boolean;
+  /** Loading ended without figures, so show dashes rather than zeros. */
+  failed: boolean;
   format: (value: number) => string;
 }
 
 /** All of one fund's figures, led by the cash it has on hand. */
-export function FundPanel({ name, headerClass, onHand, figures, loading, format }: FundPanelProps) {
+export function FundPanel({ name, headerClass, onHand, figures, loading, failed, format }: FundPanelProps) {
   const amount = (value: number, skeleton: string) =>
-    loading ? <span className={`block rounded-md bg-current opacity-15 animate-pulse ${skeleton}`} /> : format(value);
+    loading ? <span className={`block rounded-md bg-current opacity-15 animate-pulse ${skeleton}`} /> : failed ? '—' : format(value);
 
   return (
     <section aria-label={`${name} fund`} aria-busy={loading} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
