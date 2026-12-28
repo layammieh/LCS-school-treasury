@@ -104,6 +104,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # The account whose records visitors can view, read-only, without signing in
 PUBLIC_RECORDS_EMAIL = os.environ.get('PUBLIC_RECORDS_EMAIL', 'amelitalayam@gmail.com')
 
+# Where people are sent once their visit has woken the server
+SITE_URL = os.environ.get('SITE_URL', 'https://lcs-school-treasury.vercel.app')
+
 # Django REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [

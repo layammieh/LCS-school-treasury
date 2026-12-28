@@ -137,3 +137,9 @@ class DuplicateMonthTests(APITestCase):
         data = {'school_year': YEAR, 'month': '2026-07'}
         self.assertEqual(client.post('/api/liquidations/', data).status_code, 201)
         self.assertEqual(client.post('/api/liquidations/', data).status_code, 400)
+
+
+class AwakeTests(APITestCase):
+    def test_waking_the_server_leads_back_to_the_website(self):
+        response = APIClient().get('/api/awake/?next=https://example.com')
+        self.assertRedirects(response, settings.SITE_URL, fetch_redirect_response=False)

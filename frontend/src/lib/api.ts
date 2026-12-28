@@ -3,32 +3,63 @@
  * Requests include the auth token from localStorage when someone is signed in.
  */
 
-import { trackLoading } from '../store/loadStatusStore';
+import { SERVER_ASLEEP_MESSAGE, trackLoading, useLoadStatusStore } from '../store/loadStatusStore';
 
 const BASE_URL = (import.meta.env.VITE_API_URL as string) || '/api';
 
 // Long enough for the server to wake from sleep, which can take over a minute
 const REQUEST_TIMEOUT_MS = 120_000;
 
-// While the server wakes, its host turns browser requests away at once instead
-// of holding them, so keep trying for longer than waking has been seen to take
-const RETRY_FOR_MS = 90_000;
-const RETRY_EVERY_MS = 4000;
+// The host puts an idle server to sleep and refuses the website's requests until
+// someone opens one of the server's own pages, which WAKE_URL is for. Meanwhile one
+// request at a time checks whether it is awake yet, while the rest of the page waits.
+export const WAKE_URL = `${BASE_URL}/awake/`;
+const CHECK_PAUSES_MS = [10_000, 20_000, 40_000, 60_000];
 const NOT_READY_STATUSES = [429, 502, 503, 504];
 
-async function fetchWhenReady(url: string, options: RequestInit): Promise<Response> {
-  const giveUpAt = Date.now() + RETRY_FOR_MS;
-  for (;;) {
-    const canRetry = () => navigator.onLine && Date.now() + RETRY_EVERY_MS < giveUpAt;
+let awakeCheck: Promise<boolean> | null = null;
+
+async function checkUntilAwake(): Promise<boolean> {
+  for (const pause of CHECK_PAUSES_MS) {
+    await new Promise(resolve => setTimeout(resolve, pause));
+    // Not a sleeping server: let the waiting requests report the lost connection
+    if (!navigator.onLine) return true;
     try {
-      const response = await fetch(url, options);
-      if (!NOT_READY_STATUSES.includes(response.status) || !canRetry()) return response;
-    } catch (error) {
-      // fetch reports an unreachable server as a TypeError; a timeout is not one
-      if (!(error instanceof TypeError) || !canRetry()) throw error;
+      // Any answer from the server itself, even a refusal, means it is awake
+      const response = await fetch(`${BASE_URL}/`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      if (!NOT_READY_STATUSES.includes(response.status)) return true;
+    } catch {
+      // Still asleep
     }
-    await new Promise(resolve => setTimeout(resolve, RETRY_EVERY_MS));
   }
+  return false;
+}
+
+async function fetchWhenAwake(url: string, options: RequestInit, keepWaiting: boolean): Promise<Response> {
+  // Null means the server was not ready to answer
+  const attempt = async () => {
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      const isReady = !NOT_READY_STATUSES.includes(response.status);
+      useLoadStatusStore.setState({ isAsleep: !isReady });
+      return isReady ? response : null;
+    } catch (error) {
+      // fetch reports an unreachable server as a TypeError
+      const isUnreachable = error instanceof TypeError && navigator.onLine;
+      const isTimeout = error instanceof DOMException && error.name === 'TimeoutError';
+      if (!isUnreachable && !isTimeout) throw error;
+      useLoadStatusStore.setState({ isAsleep: true });
+      return null;
+    }
+  };
+
+  let response = await attempt();
+  if (!response && keepWaiting) {
+    awakeCheck ??= checkUntilAwake().finally(() => { awakeCheck = null; });
+    if (await awakeCheck) response = await attempt();
+  }
+  if (!response) throw new Error(SERVER_ASLEEP_MESSAGE);
+  return response;
 }
 
 function getToken(): string | null {
@@ -44,7 +75,8 @@ async function request<T>(
     ...(options.headers as Record<string, string>),
   };
 
-  if (!(options.body instanceof FormData)) {
+  // Leaving this out when nothing is sent spares visitors an extra request each time
+  if (options.body && !(options.body instanceof FormData)) {
     headers['Content-Type'] = headers['Content-Type'] || 'application/json';
   }
 
@@ -52,15 +84,13 @@ async function request<T>(
     headers['Authorization'] = `Token ${token}`;
   }
 
-  // Only loading data and logging in time out or retry. Saves are left alone,
-  // because a save that seemed to fail may still have gone through.
-  const isSafeToRepeat = !options.method || options.method === 'GET' || path === '/auth/login/';
+  // Saves are left alone, because one that seemed to fail may still have gone through
+  const isLoadingData = !options.method || options.method === 'GET';
 
   const url = `${BASE_URL}${path}`;
-  const send = () => isSafeToRepeat
-    ? fetchWhenReady(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), ...options, headers })
+  const send = () => isLoadingData || path === '/auth/login/'
+    ? fetchWhenAwake(url, { ...options, headers }, isLoadingData)
     : fetch(url, { ...options, headers });
-  const isLoadingData = !options.method || options.method === 'GET';
   const response = await (isLoadingData ? trackLoading(send) : send());
 
   if (!response.ok) {

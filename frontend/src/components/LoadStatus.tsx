@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { WAKE_URL } from '../lib/api';
 import { useLoadStatusStore } from '../store/loadStatusStore';
 
 const SLOW_AFTER_MS = 5000;
@@ -44,12 +45,38 @@ export function LoadErrorScreen({ message, onRetry }: { message: string; onRetry
   );
 }
 
+/** Offers to wake the server. Sits above the login window, since logging in needs the server too. */
+export function ServerAsleepNotice() {
+  const isAsleep = useLoadStatusStore(state => state.isAsleep);
+  if (!isAsleep) return null;
+
+  return (
+    <div
+      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[10000] w-[calc(100vw-2rem)] max-w-md bg-white border border-gray-300 shadow-xl rounded-xl p-4"
+      role="alert"
+    >
+      <p className="text-sm font-bold text-gray-900">The server is asleep</p>
+      <p className="text-sm text-gray-600 mt-1">
+        It sleeps when nobody has used the site for a while. Waking it takes about a minute, then you are brought back here.
+      </p>
+      <a
+        href={WAKE_URL}
+        className="mt-3 block text-center bg-[#006B4D] hover:bg-[#00583F] text-white text-sm font-semibold px-4 py-2.5 rounded-lg"
+      >
+        Wake the server
+      </a>
+    </div>
+  );
+}
+
 /** Notice shown over a page while its data is slow to arrive or failed to load. */
 export function DataLoadNotice({ showFailure }: { showFailure: boolean }) {
   const isSlow = useLoadStatusStore(state => state.slowCount > 0);
   const hasFailed = useLoadStatusStore(state => state.hasFailed) && showFailure;
+  const isAsleep = useLoadStatusStore(state => state.isAsleep);
 
-  if (!isSlow && !hasFailed) return null;
+  // ServerAsleepNotice covers that case
+  if (isAsleep || (!isSlow && !hasFailed)) return null;
 
   return (
     <div
@@ -68,7 +95,7 @@ export function DataLoadNotice({ showFailure }: { showFailure: boolean }) {
           </button>
         </>
       ) : (
-        <span>The server is starting up. This can take about a minute.</span>
+        <span>This is taking longer than usual. Please wait a moment.</span>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ from decimal import Decimal
 from django.db.models import Sum, Count, Q
 from django.conf import settings
 from django.contrib.auth import authenticate
+from django.http import HttpResponseRedirect
 from rest_framework import viewsets, status
 from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.exceptions import NotFound
@@ -673,6 +674,14 @@ class RevenueRecipientViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+def awake(request):
+    """
+    Sends the visitor back to the website. The host only wakes a sleeping server
+    for someone opening one of its pages, not for the website's own requests.
+    """
+    return HttpResponseRedirect(settings.SITE_URL)
+
 
 @api_view(['GET'])
 @permission_classes([AllowAny])

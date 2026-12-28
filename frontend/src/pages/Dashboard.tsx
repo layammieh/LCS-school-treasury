@@ -62,8 +62,6 @@ export default function Dashboard() {
   const coconutOnBank = Number(stats?.coconut_cash_on_bank || 0);
 
   const openTab = (tab: string) => () => navigate('/collections', { state: { tab } });
-  // Without figures to show, placeholders are more honest than zeros
-  const noFigures = loading || !stats;
   const chartYear = schoolYear.split('-')[0];
 
   return (
@@ -136,7 +134,8 @@ export default function Dashboard() {
             <FundPanel
               name="Canteen"
               headerClass="bg-[#006B4D] hover:bg-[#00523b]"
-              loading={noFigures}
+              loading={loading}
+              failed={!stats}
               format={formatCurrency}
               onHand={{ label: 'Cash on hand', value: income - expenses + cashReturn - onBank, onOpen: openTab('cash-on-bank') }}
               figures={[
@@ -150,7 +149,8 @@ export default function Dashboard() {
             <FundPanel
               name="Coconut"
               headerClass="bg-[#9a3412] hover:bg-[#7c2d12]"
-              loading={noFigures}
+              loading={loading}
+              failed={!stats}
               format={formatCurrency}
               onHand={{ label: 'Cash on hand', value: coconutIncome - coconutExpenses + coconutReturn - coconutOnBank, onOpen: openTab('cash-on-bank') }}
               figures={[
